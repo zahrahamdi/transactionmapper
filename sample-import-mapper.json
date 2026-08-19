@@ -1,0 +1,80 @@
+{
+  "format": "oa-gl-mapper-v2",
+  "exportedAt": "1403/12/18 16:40",
+  "eventName": "SettlementCreated",
+  "activityType": "DailySettle",
+  "system": "Settlement",
+  "glEvent": "GL_SETTLEMENT",
+  "rows": [
+    {
+      "source": "trackingCode",
+      "target": "trackingCode",
+      "required": true,
+      "enrichType": "none",
+      "enrichFields": []
+    },
+    {
+      "source": "amount",
+      "target": "amount",
+      "required": true,
+      "enrichType": "none",
+      "enrichFields": []
+    },
+    {
+      "source": "eventDate",
+      "target": "documentDate",
+      "required": true,
+      "enrichType": "none",
+      "enrichFields": []
+    },
+    {
+      "source": "userId",
+      "target": "user",
+      "required": true,
+      "enrichType": "GetUser",
+      "enrichFields": ["id", "nationalCode", "mobile"]
+    },
+    {
+      "source": "businessId",
+      "target": "business",
+      "required": false,
+      "enrichType": "GetBusiness",
+      "enrichFields": ["id", "name"]
+    },
+    {
+      "source": "pspName",
+      "target": "pspName",
+      "required": false,
+      "enrichType": "none",
+      "enrichFields": []
+    },
+    {
+      "source": "chunks",
+      "target": "articles",
+      "required": true,
+      "items": [
+        {
+          "source": "itemId",
+          "target": "itemId",
+          "required": true,
+          "enrichType": "none",
+          "enrichFields": []
+        },
+        {
+          "source": "amount",
+          "target": "amount",
+          "required": true,
+          "enrichType": "none",
+          "enrichFields": []
+        },
+        {
+          "source": "fundProviderId",
+          "target": "fundProvider",
+          "required": false,
+          "enrichType": "GetFundProvider",
+          "enrichFields": ["id", "name"]
+        }
+      ]
+    }
+  ]
+}

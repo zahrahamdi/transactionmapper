@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تاریخچه تغییرات نگاشت تراکنش‌ها</title>
+<style>
+  :root {
+    --bg: #f3f6fb;
+    --surface: #ffffff;
+    --surface-soft: #f7f9fc;
+    --line: #dde4ef;
+    --line-strong: #c7d2e3;
+    --ink: #111c31;
+    --ink-soft: #3b4a63;
+    --muted: #64748b;
+    --brand: #2563eb;
+    --brand-soft: #e4edff;
+    --radius: 14px;
+    --shadow: 0 10px 32px rgba(19, 32, 56, .09);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    background: var(--bg);
+    font: 13px/1.8 Tahoma, "Segoe UI", sans-serif;
+    text-align: right;
+  }
+
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  h1, h2, h3, p { margin: 0; }
+  .mono { direction: ltr; text-align: left; font-family: Consolas, monospace; }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(255,255,255,.94);
+    backdrop-filter: blur(12px);
+  }
+  .title-block { display: flex; align-items: center; gap: 12px; }
+  .back-btn {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    color: var(--ink-soft);
+    text-decoration: none;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    font-size: 17px;
+  }
+  .back-btn:hover { border-color: var(--line-strong); background: var(--surface-soft); }
+  .title-block h1 { font-size: 16px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 7px 13px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    transition: .15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--line-strong); background: var(--surface-soft); }
+  .btn.small { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+  .btn.ghost { background: transparent; }
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--surface-soft);
+    font-size: 17px;
+    line-height: 1;
+  }
+
+  main { padding: 18px 24px 40px; max-width: 1420px; margin: 0 auto; }
+
+  .panel {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+    align-items: end;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-soft);
+  }
+  .field { display: grid; gap: 5px; min-width: 0; }
+  .field > span { color: var(--muted); font-size: 11px; font-weight: 700; }
+  .input {
+    width: 100%;
+    min-height: 36px;
+    padding: 7px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    background: var(--surface);
+    outline: none;
+  }
+  .input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+
+  .table-meta {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 16px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .scope-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--brand-soft);
+    color: #1d4ed8;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .scope-chip a { color: inherit; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; min-width: 920px; border-collapse: collapse; }
+  th, td { padding: 11px 14px; text-align: right; vertical-align: middle; }
+  th {
+    position: sticky;
+    top: 0;
+    color: var(--muted);
+    background: var(--surface-soft);
+    border-bottom: 1px solid var(--line);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  td { border-bottom: 1px solid #eaeff6; font-size: 12px; }
+  tbody tr:hover { background: #f8fbff; }
+  .cell-strong { display: block; font: 700 12px/1.7 Consolas, monospace; direction: ltr; text-align: left; }
+
+  .empty { padding: 60px 20px; color: var(--muted); text-align: center; }
+  .empty strong { display: block; margin-bottom: 6px; color: var(--ink); font-size: 15px; }
+
+  dialog {
+    width: min(860px, calc(100vw - 28px));
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 0 28px 70px rgba(15,23,42,.28);
+  }
+  dialog::backdrop { background: rgba(15,23,42,.45); }
+  .dialog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .dialog-head h3 { font-size: 14px; }
+  .dialog-head .sub { color: var(--muted); font-size: 11px; }
+  .dialog-body { max-height: min(70vh, 600px); overflow: auto; }
+  .mini-table { width: 100%; border-collapse: collapse; }
+  .mini-table th, .mini-table td { padding: 10px 14px; font-size: 12px; border-bottom: 1px solid #eef2f7; text-align: right; }
+  .mini-table th { position: sticky; top: 0; background: var(--surface-soft); color: var(--muted); font-size: 11px; }
+
+  @media (max-width: 900px) {
+    .filters { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    main { padding: 14px 12px 32px; }
+    .filters { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="title-block">
+    <a class="back-btn" href="gl-mapping-list.html" aria-label="بازگشت به فهرست نگاشت‌ها">→</a>
+    <h1>تاریخچه تغییرات نگاشت تراکنش‌ها</h1>
+  </div>
+  <a class="btn ghost" href="gl-mapping-list.html">فهرست نگاشت‌ها</a>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="filters">
+      <label class="field">
+        <span>رویداد تراکنش</span>
+        <select class="input mono" id="eventFilter"><option value="">همه</option></select>
+      </label>
+      <label class="field">
+        <span>نوع فعالیت</span>
+        <select class="input mono" id="activityFilter"><option value="">همه</option></select>
+      </label>
+      <label class="field">
+        <span>سیستم</span>
+        <select class="input" id="systemFilter"><option value="">همه</option></select>
+      </label>
+      <label class="field">
+        <span>تغییر‌دهنده</span>
+        <select class="input mono" id="byFilter"><option value="">همه</option></select>
+      </label>
+      <button class="btn ghost" id="clearFiltersBtn">پاک کردن</button>
+    </div>
+
+    <div class="table-meta" id="tableMeta"></div>
+    <div id="tableHost"></div>
+  </section>
+</main>
+
+<dialog id="mappingViewDialog">
+  <div class="dialog-head">
+    <div>
+      <h3>نگاشت انجام‌شده</h3>
+      <span class="sub" id="mappingViewSubtitle"></span>
+    </div>
+    <button class="icon-btn" id="mappingViewCloseBtn" aria-label="بستن">×</button>
+  </div>
+  <div class="dialog-body" id="mappingViewBody"></div>
+</dialog>
+
+<script src="gl-mapping-data.js"></script>
+<script>
+const $ = sel => document.querySelector(sel);
+const esc = value => String(value ?? "")
+  .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+  .replaceAll('"', "&quot;").replaceAll("'", "&#039;");
+const fa = n => Number(n || 0).toLocaleString("fa-IR");
+
+const params = new URLSearchParams(location.search);
+const focusedId = params.get("id") || "";
+const state = { eventName: "", activityType: "", system: "", by: "" };
+
+/* هر تغییر یک ردیف مستقل است: مشخصات نگاشت + زمان و عامل تغییر */
+const changes = GL_RECORDS
+  .filter(record => !focusedId || record.id === focusedId)
+  .flatMap(record => record.history.map(entry => ({
+    recordId: record.id,
+    eventName: record.eventName,
+    activityType: record.activityType,
+    system: record.system,
+    version: entry.version,
+    date: entry.date,
+    by: entry.by,
+    glEvent: entry.glEvent,
+    note: entry.note || "",
+    rows: entry.rows
+  })))
+  .sort((a, b) => (a.date < b.date ? 1 : -1));
+
+function visibleChanges() {
+  return changes.filter(change => {
+    if (state.eventName && change.eventName !== state.eventName) return false;
+    if (state.activityType && change.activityType !== state.activityType) return false;
+    if (state.system && change.system !== state.system) return false;
+    if (state.by && change.by !== state.by) return false;
+    return true;
+  });
+}
+
+function renderMeta(count) {
+  const focused = focusedId ? GL_RECORDS.find(record => record.id === focusedId) : null;
+  $("#tableMeta").innerHTML = `
+    <span>${fa(count)} تغییر از ${fa(changes.length)}</span>
+    ${focused ? `<span class="scope-chip">
+        محدود به ${esc(focused.eventName)} · ${esc(focused.activityType)}
+        <a href="gl-mapping-history.html">نمایش همه</a>
+      </span>` : ""}`;
+}
+
+function renderTable() {
+  const list = visibleChanges();
+  renderMeta(list.length);
+
+  if (!list.length) {
+    $("#tableHost").innerHTML = `
+      <div class="empty">
+        <strong>تغییری ثبت نشده است</strong>
+        برای نگاشت‌های تعریف‌نشده تاریخچه‌ای وجود ندارد.
+      </div>`;
+    return;
+  }
+
+  $("#tableHost").innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>رویداد تراکنش</th>
+            <th>نوع فعالیت</th>
+            <th>سیستم</th>
+            <th>تاریخ تغییر</th>
+            <th>تغییر‌دهنده</th>
+            <th>شرح تغییر</th>
+            <th>نگاشت</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.map(change => `
+            <tr>
+              <td><span class="cell-strong">${esc(change.eventName)}</span></td>
+              <td><span class="cell-strong">${esc(change.activityType)}</span></td>
+              <td>${esc(change.system)}</td>
+              <td>${esc(change.date)}</td>
+              <td class="mono">${esc(change.by)}</td>
+              <td>${esc(change.note || "—")}</td>
+              <td>
+                <button class="btn small" data-view="${esc(change.recordId)}" data-version="${change.version}">مشاهده نگاشت</button>
+              </td>
+            </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function flattenRows(rows, depth = 0) {
+  return (rows || []).flatMap(row => [{ row, depth }, ...flattenRows(row.items, depth + 1)]);
+}
+
+function openMappingView(recordId, version) {
+  const change = changes.find(item => item.recordId === recordId && item.version === Number(version));
+  if (!change) return;
+
+  $("#mappingViewSubtitle").textContent =
+    `${change.eventName} · ${change.activityType} · ${change.date} · ${change.by} · ${change.glEvent}`;
+
+  $("#mappingViewBody").innerHTML = `
+    <table class="mini-table">
+      <thead>
+        <tr>
+          <th style="width:36px">#</th>
+          <th>فیلد مبدأ</th>
+          <th>منبع اطلاعات تکمیلی</th>
+          <th>فیلدهای دریافتی</th>
+          <th>عنوان فیلد در GL</th>
+          <th>الزام</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${flattenRows(change.rows).map(({ row, depth }, index) => `
+          <tr>
+            <td>${fa(index + 1)}</td>
+            <td style="padding-right:${14 + depth * 18}px">
+              <span class="cell-strong">${depth ? "└ " : ""}${esc(row.source)}${(row.items || []).length ? "[]" : ""}</span>
+            </td>
+            <td class="mono">${row.enrichType && row.enrichType !== "none" ? esc(row.enrichType) : "—"}</td>
+            <td class="mono">${(row.enrichFields || []).length ? esc(row.enrichFields.join(", ")) : "—"}</td>
+            <td><span class="cell-strong">${esc(row.target)}</span></td>
+            <td>${row.required ? "اجباری" : "اختیاری"}</td>
+          </tr>`).join("")}
+      </tbody>
+    </table>`;
+
+  $("#mappingViewDialog").showModal();
+}
+
+document.addEventListener("click", event => {
+  const trigger = event.target.closest("[data-view]");
+  if (trigger) openMappingView(trigger.dataset.view, trigger.dataset.version);
+});
+
+$("#eventFilter").addEventListener("change", event => { state.eventName = event.target.value; renderTable(); });
+$("#activityFilter").addEventListener("change", event => { state.activityType = event.target.value; renderTable(); });
+$("#systemFilter").addEventListener("change", event => { state.system = event.target.value; renderTable(); });
+$("#byFilter").addEventListener("change", event => { state.by = event.target.value; renderTable(); });
+$("#clearFiltersBtn").addEventListener("click", () => {
+  Object.assign(state, { eventName: "", activityType: "", system: "", by: "" });
+  $("#eventFilter").value = "";
+  $("#activityFilter").value = "";
+  $("#systemFilter").value = "";
+  $("#byFilter").value = "";
+  renderTable();
+});
+$("#mappingViewCloseBtn").addEventListener("click", () => $("#mappingViewDialog").close());
+
+function fillFilters() {
+  const options = (values) => `<option value="">همه</option>` +
+    [...new Set(values)].map(value => `<option value="${esc(value)}">${esc(value)}</option>`).join("");
+  $("#eventFilter").innerHTML = options(changes.map(change => change.eventName));
+  $("#activityFilter").innerHTML = options(changes.map(change => change.activityType));
+  $("#systemFilter").innerHTML = options(changes.map(change => change.system));
+  $("#byFilter").innerHTML = options(changes.map(change => change.by));
+}
+
+fillFilters();
+renderTable();
+</script>
+</body>
+</html>

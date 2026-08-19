@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>فهرست نگاشت‌های تراکنش</title>
+  <style>
+    :root {
+      --primary: #5b5bd6;
+      --primary-soft: #eeeeff;
+      --text: #182034;
+      --muted: #6f7890;
+      --line: #e1e5ed;
+      --surface: #fff;
+      --surface-soft: #f6f7fa;
+      --success: #17845d;
+      --danger: #c43b4d;
+      --warning: #a56209;
+      --shadow: 0 12px 36px rgba(34, 43, 69, .09);
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      background: #f4f5f8;
+      font: 13px/1.7 Tahoma, Arial, sans-serif;
+    }
+    button, input, select { font: inherit; }
+    button, a { cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+    .app-header {
+      position: sticky;
+      z-index: 10;
+      top: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 72px;
+      padding: 12px 28px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, .94);
+      backdrop-filter: blur(14px);
+    }
+    .brand, .header-actions, .toolbar, .title-row, .stats {
+      display: flex;
+      align-items: center;
+    }
+    .brand { gap: 11px; }
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      color: white;
+      border-radius: 12px;
+      background: var(--primary);
+      box-shadow: 0 7px 18px rgba(91, 91, 214, .24);
+    }
+    .brand-mark svg { width: 23px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: 16px; }
+    .brand p, .page-copy, .result-count { color: var(--muted); }
+    .header-actions { gap: 8px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 38px;
+      padding: 8px 14px;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      transition: .18s ease;
+    }
+    .btn:hover { border-color: #bfc5d2; transform: translateY(-1px); }
+    .btn.primary { color: white; border-color: var(--primary); background: var(--primary); }
+    .btn.small { min-height: 32px; padding: 5px 11px; font-size: 12px; }
+    .btn svg { width: 17px; height: 17px; }
+    main { width: 100%; padding: 10px; }
+    .title-row { justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+    .title-row h2 { margin-bottom: 4px; font-size: 22px; }
+    .stats { gap: 10px; }
+    .stat {
+      min-width: 105px;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    .stat span { display: block; color: var(--muted); font-size: 11px; }
+    .stat strong { font-size: 18px; }
+    .panel {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .toolbar {
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .filters { display: flex; flex: 1; gap: 9px; }
+    .input {
+      min-height: 38px;
+      padding: 8px 11px;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      outline: none;
+      background: var(--surface);
+    }
+    .input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .search { width: min(360px, 100%); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; min-width: 980px; border-collapse: collapse; text-align: right; }
+    th {
+      padding: 12px 15px;
+      color: var(--muted);
+      background: var(--surface-soft);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    td { padding: 14px 15px; border-top: 1px solid var(--line); vertical-align: middle; }
+    tbody tr { transition: .15s ease; }
+    tbody tr:hover { background: #fafaff; }
+    .mapping-name { display: block; font-weight: 700; }
+    .mapping-id, code { color: var(--muted); font-size: 11px; direction: ltr; }
+    code {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--surface-soft);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surface-soft);
+    }
+    .badge::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ""; }
+    .badge.active { color: var(--success); background: #e9f7f1; }
+    .badge.disabled, .badge.suspended { color: var(--danger); background: #fff0f2; }
+    .badge.legacy { color: var(--warning); background: #fff5e5; }
+    .empty {
+      padding: 70px 20px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .empty strong { display: block; margin-bottom: 5px; color: var(--text); font-size: 15px; }
+    .spinner {
+      width: 28px;
+      height: 28px;
+      margin: 0 auto 13px;
+      border: 3px solid var(--line);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin .75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .app-header {
+      position: static;
+      min-height: 56px;
+      padding: 8px 14px;
+    }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; }
+    .brand-mark svg { width: 19px; }
+    .brand p { display: none; }
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 270px;
+      gap: 10px;
+      min-height: calc(100vh - 76px);
+      direction: rtl;
+    }
+    .list-area, .detail-panel { min-width: 0; }
+    .list-area {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--surface);
+    }
+    .tabs {
+      display: flex;
+      min-height: 48px;
+      align-items: end;
+      gap: 26px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .tab {
+      position: relative;
+      padding: 14px 2px 11px;
+      color: var(--muted);
+      border: 0;
+      background: transparent;
+      font-size: 12px;
+    }
+    .tab.active { color: var(--primary); font-weight: 700; }
+    .tab.active::after {
+      position: absolute;
+      right: 0;
+      bottom: -1px;
+      left: 0;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--primary);
+      content: "";
+    }
+    .panel {
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .toolbar { min-height: 62px; padding: 10px 14px; }
+    .search { flex: 1; width: auto; }
+    .result-count { white-space: nowrap; }
+    th { padding: 10px 12px; background: #fbfbfc; font-size: 10px; }
+    td { padding: 10px 12px; font-size: 11px; }
+    tbody tr { cursor: pointer; }
+    tbody tr.selected { background: #f2f2ff; }
+    tbody tr.selected:hover { background: #ededff; }
+    .check-cell { width: 38px; text-align: center; }
+    .check-cell input { accent-color: var(--primary); }
+    .row-action {
+      display: grid;
+      width: 28px;
+      height: 28px;
+      place-items: center;
+      color: var(--primary);
+      border-radius: 50%;
+      background: var(--primary-soft);
+      font-size: 18px;
+      line-height: 1;
+    }
+    .detail-panel {
+      align-self: start;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--surface);
+    }
+    .detail-header {
+      display: flex;
+      min-height: 48px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .detail-header h2 { font-size: 13px; }
+    .close-detail {
+      width: 26px;
+      height: 26px;
+      color: var(--muted);
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      font-size: 18px;
+    }
+    .close-detail:hover { background: var(--surface-soft); }
+    .detail-body { padding: 8px 12px 12px; }
+    .detail-row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 8px;
+      padding: 9px 2px;
+      border-bottom: 1px solid #edf0f4;
+      font-size: 11px;
+    }
+    .detail-row span { color: var(--muted); }
+    .detail-row strong {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      text-align: left;
+      direction: ltr;
+      font-weight: 600;
+    }
+    .detail-row strong.fa { text-align: right; direction: rtl; }
+    .detail-actions { display: grid; gap: 8px; padding: 12px; }
+    .detail-empty { padding: 60px 18px; color: var(--muted); text-align: center; font-size: 11px; }
+    @media (max-width: 760px) {
+      .app-header, .title-row, .toolbar { align-items: stretch; flex-direction: column; }
+      .app-header { position: static; padding: 13px 16px; }
+      .header-actions .btn { flex: 1; }
+      main { padding: 18px 12px; }
+      .stats { display: grid; grid-template-columns: 1fr 1fr; }
+      .filters { flex-direction: column; }
+      .search, .input { width: 100%; }
+      .workspace { grid-template-columns: 1fr; }
+      .detail-panel { grid-row: 1; }
+      .tabs { overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M7 7h10M7 17h10M8 7l-3 3 3 3M16 11l3 3-3 3"/>
+        </svg>
+      </div>
+      <div>
+        <h1>مدیریت نگاشت‌ها</h1>
+        <p>فهرست نگاشت‌های تراکنش</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn" id="reloadBtn">بارگذاری مجدد</button>
+      <a class="btn primary" href="index.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        نگاشت جدید
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <div class="workspace">
+      <section class="list-area">
+        <nav class="tabs" aria-label="دسته‌بندی نگاشت‌ها">
+          <button class="tab active" type="button" data-tab-status="">همه نگاشت‌ها</button>
+          <button class="tab" type="button" data-tab-status="Active">فعال</button>
+          <button class="tab" type="button" data-tab-status="Disable">غیرفعال</button>
+          <button class="tab" type="button" data-tab-status="Suspended">تعلیق‌شده</button>
+        </nav>
+        <section class="panel">
+          <div class="toolbar">
+            <div class="filters">
+              <input class="input search" id="searchInput" placeholder="جست‌وجو در همه نگاشت‌ها">
+              <select class="input" id="categoryFilter" aria-label="دسته‌بندی">
+                <option value="">همه دسته‌بندی‌ها</option>
+                <option value="Payment">پرداخت</option>
+                <option value="Refund">بازگشت وجه</option>
+                <option value="Bill">قبض</option>
+                <option value="Credit">اعتبار</option>
+              </select>
+            </div>
+            <span class="result-count" id="resultCount"></span>
+          </div>
+          <div id="content">
+            <div class="empty"><div class="spinner"></div>در حال دریافت نگاشت‌ها…</div>
+          </div>
+        </section>
+      </section>
+      <aside class="detail-panel" id="detailPanel">
+        <div class="detail-header">
+          <h2>جزئیات نگاشت</h2>
+          <button class="close-detail" id="closeDetailBtn" type="button" aria-label="بستن">×</button>
+        </div>
+        <div id="detailContent" class="detail-empty">برای مشاهده جزئیات، یک نگاشت را انتخاب کنید.</div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const apiUrl = window.location.protocol === "file:"
+      ? "http://localhost:7096/digipay/api/gl/admin/mapping/transaction-mappings"
+      : "/digipay/api/gl/admin/mapping/transaction-mappings";
+    let mappings = [];
+    let selectedMappingId = null;
+    let activeStatus = "";
+
+    const escapeHtml = value => String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+
+    const statusLabels = {
+      Active: "فعال",
+      Disable: "غیرفعال",
+      Suspended: "تعلیق‌شده",
+      LegacyMethod: "قدیمی"
+    };
+    const categoryLabels = {
+      Payment: "پرداخت",
+      Refund: "بازگشت وجه",
+      Bill: "قبض",
+      Credit: "اعتبار"
+    };
+
+    function designerUrl(mapping) {
+      const params = new URLSearchParams({
+        mappingId: mapping.id,
+        sourceSystem: mapping.sourceSystem || "",
+        eventType: mapping.transactionName || "",
+        aggregateType: mapping.transactionType || ""
+      });
+      return `index.html?${params}`;
+    }
+
+    function formatDate(value) {
+      if (!value) return "—";
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? "—" :
+        new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(date);
+    }
+
+    function filteredMappings() {
+      const query = document.querySelector("#searchInput").value.trim().toLowerCase();
+      const category = document.querySelector("#categoryFilter").value;
+      return mappings.filter(mapping => {
+        const searchable = [
+          mapping.transactionName,
+          mapping.transactionType,
+          mapping.sourceSystem,
+          mapping.typeAction
+        ].join(" ").toLowerCase();
+        return (!query || searchable.includes(query)) &&
+          (!activeStatus || mapping.status === activeStatus) &&
+          (!category || mapping.categoryType === category);
+      });
+    }
+
+    function renderDetails() {
+      const mapping = mappings.find(item => String(item.id) === String(selectedMappingId));
+      const content = document.querySelector("#detailContent");
+      if (!mapping) {
+        content.className = "detail-empty";
+        content.textContent = "برای مشاهده جزئیات، یک نگاشت را انتخاب کنید.";
+        return;
+      }
+      content.className = "";
+      content.innerHTML = `
+        <div class="detail-body">
+          <div class="detail-row"><span>شناسه نگاشت</span><strong>${escapeHtml(mapping.id)}</strong></div>
+          <div class="detail-row"><span>نام تراکنش</span><strong>${escapeHtml(mapping.transactionName || "—")}</strong></div>
+          <div class="detail-row"><span>نوع تراکنش</span><strong>${escapeHtml(mapping.transactionType || "—")}</strong></div>
+          <div class="detail-row"><span>سامانه مبدأ</span><strong>${escapeHtml(mapping.sourceSystem || "—")}</strong></div>
+          <div class="detail-row"><span>دسته‌بندی</span><strong class="fa">${escapeHtml(
+            categoryLabels[mapping.categoryType] || mapping.categoryType || "—")}</strong></div>
+          <div class="detail-row"><span>نوع عملیات</span><strong>${escapeHtml(mapping.typeAction || "—")}</strong></div>
+          <div class="detail-row"><span>تعداد قواعد</span><strong>${Number(mapping.ruleCount || 0).toLocaleString("fa-IR")}</strong></div>
+          <div class="detail-row"><span>وضعیت</span><strong class="fa">${escapeHtml(
+            statusLabels[mapping.status] || mapping.status || "نامشخص")}</strong></div>
+          <div class="detail-row"><span>آخرین تغییر</span><strong class="fa">${escapeHtml(formatDate(mapping.updatedAt))}</strong></div>
+        </div>
+        <div class="detail-actions">
+          <a class="btn primary" href="${escapeHtml(designerUrl(mapping))}">باز کردن در طراح</a>
+        </div>`;
+    }
+
+    function render() {
+      const visible = filteredMappings();
+      document.querySelector("#resultCount").textContent = `${visible.length.toLocaleString("fa-IR")} نتیجه`;
+      const content = document.querySelector("#content");
+      if (!visible.length) {
+        content.innerHTML = `
+          <div class="empty">
+            <strong>${mappings.length ? "نتیجه‌ای پیدا نشد" : "هنوز نگاشتی ثبت نشده است"}</strong>
+            ${mappings.length ? "عبارت جست‌وجو یا فیلتر را تغییر دهید." : "برای شروع، یک نگاشت جدید بسازید."}
+          </div>`;
+        renderDetails();
+        return;
+      }
+      content.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="check-cell"><input type="checkbox" aria-label="انتخاب همه"></th>
+                <th>نام و نوع تراکنش</th>
+                <th>سامانه مبدأ</th>
+                <th>دسته‌بندی</th>
+                <th>عملیات</th>
+                <th>تعداد قواعد</th>
+                <th>وضعیت</th>
+                <th>آخرین تغییر</th>
+                <th>عملیات</th>
+              </tr>
+            </thead>
+            <tbody>${visible.map(mapping => `
+              <tr data-mapping-id="${escapeHtml(mapping.id)}"
+                class="${String(mapping.id) === String(selectedMappingId) ? "selected" : ""}">
+                <td class="check-cell"><input type="checkbox" aria-label="انتخاب نگاشت"></td>
+                <td>
+                  <span class="mapping-name">${escapeHtml(mapping.transactionName || "بدون نام")}</span>
+                  <span class="mapping-id">${escapeHtml(mapping.transactionType || "—")} · #${escapeHtml(mapping.id)}</span>
+                </td>
+                <td><code>${escapeHtml(mapping.sourceSystem || "—")}</code></td>
+                <td>${escapeHtml(categoryLabels[mapping.categoryType] || mapping.categoryType || "—")}</td>
+                <td>${escapeHtml(mapping.typeAction || "—")}</td>
+                <td>${Number(mapping.ruleCount || 0).toLocaleString("fa-IR")}</td>
+                <td><span class="badge ${mapping.status === "Active" ? "active" :
+                  mapping.status === "LegacyMethod" ? "legacy" :
+                  mapping.status === "Suspended" ? "suspended" : "disabled"}">
+                  ${escapeHtml(statusLabels[mapping.status] || mapping.status || "نامشخص")}
+                </span></td>
+                <td>${escapeHtml(formatDate(mapping.updatedAt))}</td>
+                <td><a class="row-action" href="${escapeHtml(designerUrl(mapping))}" title="باز کردن در طراح">⋮</a></td>
+              </tr>`).join("")}</tbody>
+          </table>
+        </div>`;
+      renderDetails();
+    }
+
+    async function loadMappings() {
+      document.querySelector("#content").innerHTML =
+        '<div class="empty"><div class="spinner"></div>در حال دریافت نگاشت‌ها…</div>';
+      try {
+        const response = await fetch(apiUrl, { headers: { Accept: "application/json" } });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json();
+        if (!Array.isArray(payload.transactionMappings)) throw new Error("Invalid response");
+        mappings = payload.transactionMappings;
+        selectedMappingId = mappings[0]?.id ?? null;
+        render();
+      } catch {
+        mappings = [];
+        selectedMappingId = null;
+        document.querySelector("#resultCount").textContent = "";
+        document.querySelector("#content").innerHTML = `
+          <div class="empty">
+            <strong>دریافت فهرست ناموفق بود</strong>
+            اتصال به سرویس بک‌اند را بررسی و دوباره تلاش کنید.
+          </div>`;
+        renderDetails();
+      }
+    }
+
+    document.querySelector("#searchInput").addEventListener("input", render);
+    document.querySelector("#categoryFilter").addEventListener("change", render);
+    document.querySelectorAll("[data-tab-status]").forEach(tab => {
+      tab.addEventListener("click", () => {
+        activeStatus = tab.dataset.tabStatus;
+        document.querySelectorAll("[data-tab-status]").forEach(item => item.classList.remove("active"));
+        tab.classList.add("active");
+        render();
+      });
+    });
+    document.querySelector("#content").addEventListener("click", event => {
+      if (event.target.closest("a, input")) return;
+      const row = event.target.closest("[data-mapping-id]");
+      if (!row) return;
+      selectedMappingId = row.dataset.mappingId;
+      render();
+    });
+    document.querySelector("#closeDetailBtn").addEventListener("click", () => {
+      selectedMappingId = null;
+      render();
+    });
+    document.querySelector("#reloadBtn").addEventListener("click", loadMappings);
+    loadMappings();
+  </script>
+</body>
+</html>

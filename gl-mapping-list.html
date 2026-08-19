@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نگاشت تراکنش‌ها</title>
+<style>
+  :root {
+    --bg: #f3f6fb;
+    --surface: #ffffff;
+    --surface-soft: #f7f9fc;
+    --line: #dde4ef;
+    --line-strong: #c7d2e3;
+    --ink: #111c31;
+    --ink-soft: #3b4a63;
+    --muted: #64748b;
+    --brand: #2563eb;
+    --brand-soft: #e4edff;
+    --ok: #0f7b57;
+    --ok-soft: #e2f6ee;
+    --warn: #97620a;
+    --warn-soft: #fff3d9;
+    --radius: 14px;
+    --shadow: 0 10px 32px rgba(19, 32, 56, .09);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    background: var(--bg);
+    font: 13px/1.8 Tahoma, "Segoe UI", sans-serif;
+    text-align: right;
+  }
+
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  h1, h2, h3, p { margin: 0; }
+  .mono { direction: ltr; text-align: left; font-family: Consolas, monospace; }
+
+  /* ---------- header ---------- */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(255,255,255,.94);
+    backdrop-filter: blur(12px);
+  }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    color: #fff;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    font-weight: 700;
+  }
+  .brand h1 { font-size: 16px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 7px 13px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: inherit;
+    text-decoration: none;
+    transition: .15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--line-strong); background: var(--surface-soft); }
+  .btn.primary { color: #fff; border-color: var(--brand); background: var(--brand); }
+  .btn.primary:hover { background: #1d4ed8; }
+  .btn.small { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+  .btn.ghost { background: transparent; }
+  .btn.disabled, .btn:disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
+
+  /* ---------- layout ---------- */
+  main { padding: 18px 24px 40px; max-width: 1680px; margin: 0 auto; }
+
+  .panel {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) auto;
+    align-items: end;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-soft);
+  }
+  .field { display: grid; gap: 5px; min-width: 0; }
+  .field > span { color: var(--muted); font-size: 11px; font-weight: 700; }
+  .input {
+    width: 100%;
+    min-height: 36px;
+    padding: 7px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    background: var(--surface);
+    outline: none;
+  }
+  .input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+
+  .table-meta {
+    padding: 9px 16px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; min-width: 1280px; border-collapse: collapse; }
+  th, td { padding: 11px 12px; text-align: right; vertical-align: middle; }
+  th {
+    position: sticky;
+    top: 0;
+    color: var(--muted);
+    background: var(--surface-soft);
+    border-bottom: 1px solid var(--line);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  td { border-bottom: 1px solid #eaeff6; font-size: 12px; }
+  tbody tr:hover { background: #f8fbff; }
+
+  .cell-strong { display: block; font: 700 12px/1.7 Consolas, monospace; direction: ltr; text-align: left; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-soft);
+    color: var(--ink-soft);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .badge.ok { color: var(--ok); background: var(--ok-soft); }
+  .badge.warn { color: var(--warn); background: var(--warn-soft); }
+  .badge.muted { color: var(--muted); }
+  .badge.brand { color: var(--brand); background: var(--brand-soft); }
+  .badge.plain::before { display: none; }
+
+  .row-actions { display: flex; justify-content: center; }
+  .menu-btn {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: 18px;
+    line-height: 1;
+    letter-spacing: 1px;
+  }
+  .menu-btn:hover, .menu-btn.open { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+  .row-menu {
+    position: fixed;
+    z-index: 50;
+    min-width: 196px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 16px 40px rgba(15,23,42,.16);
+  }
+  .row-menu button, .row-menu a {
+    display: block;
+    width: 100%;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    text-align: right;
+    text-decoration: none;
+    font: inherit;
+    cursor: pointer;
+  }
+  .row-menu button:hover, .row-menu a:hover { background: var(--surface-soft); }
+  .row-menu button:disabled, .row-menu a.disabled {
+    opacity: .4;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  .empty { padding: 60px 20px; color: var(--muted); text-align: center; }
+  .empty strong { display: block; margin-bottom: 6px; color: var(--ink); font-size: 15px; }
+
+  .toast {
+    position: fixed;
+    z-index: 40;
+    right: 50%;
+    bottom: 22px;
+    padding: 10px 16px;
+    color: #fff;
+    border-radius: 10px;
+    background: #1b2740;
+    box-shadow: var(--shadow);
+    transform: translate(50%, 20px);
+    opacity: 0;
+    pointer-events: none;
+    transition: .2s ease;
+  }
+  .toast.show { transform: translate(50%, 0); opacity: 1; }
+
+  @media (max-width: 1080px) {
+    .filters { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 680px) {
+    main { padding: 14px 12px 32px; }
+    .filters { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">GL</div>
+    <h1>نگاشت تراکنش‌ها</h1>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="filters">
+      <label class="field">
+        <span>رویداد تراکنش</span>
+        <select class="input mono" id="eventFilter"><option value="">همه</option></select>
+      </label>
+      <label class="field">
+        <span>نوع فعالیت</span>
+        <select class="input mono" id="activityFilter"><option value="">همه</option></select>
+      </label>
+      <label class="field">
+        <span>سیستم</span>
+        <select class="input" id="systemFilter"><option value="">همه</option></select>
+      </label>
+      <label class="field">
+        <span>وضعیت نگاشت</span>
+        <select class="input" id="mappingStatusFilter">
+          <option value="">همه</option>
+          <option value="defined">تعریف‌شده</option>
+          <option value="undefined">تعریف‌نشده</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>وضعیت پردازش</span>
+        <select class="input" id="processStatusFilter">
+          <option value="">همه</option>
+          <option value="active">فعال</option>
+          <option value="stopped">متوقف</option>
+          <option value="rejected">رد شده</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>رویداد مقصد در GL</span>
+        <select class="input mono" id="glEventFilter"></select>
+      </label>
+      <button class="btn ghost" id="clearFiltersBtn">پاک کردن</button>
+    </div>
+
+    <div class="table-meta" id="resultCount"></div>
+    <div id="tableHost"></div>
+  </section>
+</main>
+
+<input type="file" id="importFileInput" accept="application/json,.json" hidden>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="gl-mapping-data.js"></script>
+<script>
+let records = GL_RECORDS;
+
+const state = { eventName: "", activityType: "", system: "", mappingStatus: "", processStatus: "", glEvent: "" };
+
+const $ = sel => document.querySelector(sel);
+const esc = value => String(value ?? "")
+  .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+  .replaceAll('"', "&quot;").replaceAll("'", "&#039;");
+const fa = n => Number(n || 0).toLocaleString("fa-IR");
+
+const processMethod = record => (record.processStatus === "active" ? "Mapper" : "Legacy Handler");
+
+function processLabel(status) {
+  if (status === "active") return "فعال";
+  if (status === "rejected") return "رد شده";
+  return "متوقف";
+}
+
+function processBadgeClass(status) {
+  if (status === "active") return "ok";
+  if (status === "rejected") return "warn";
+  return "muted";
+}
+
+function stamp() {
+  const date = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  return `1403/12/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function showToast(message) {
+  const toast = $("#toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => toast.classList.remove("show"), 2400);
+}
+
+/* ============================================================
+   گرید
+   ============================================================ */
+function visibleRecords() {
+  return records.filter(record => {
+    if (state.eventName && record.eventName !== state.eventName) return false;
+    if (state.activityType && record.activityType !== state.activityType) return false;
+    if (state.system && record.system !== state.system) return false;
+    if (state.mappingStatus && record.mappingStatus !== state.mappingStatus) return false;
+    if (state.processStatus && record.processStatus !== state.processStatus) return false;
+    if (state.glEvent === "__none__" && record.glEvent) return false;
+    if (state.glEvent && state.glEvent !== "__none__" && record.glEvent !== state.glEvent) return false;
+    return true;
+  });
+}
+
+function renderTable() {
+  closeMenu();
+  const rows = visibleRecords();
+  $("#resultCount").textContent = `${fa(rows.length)} ردیف از ${fa(records.length)}`;
+
+  if (!rows.length) {
+    $("#tableHost").innerHTML = `
+      <div class="empty">
+        <strong>ردیفی با این فیلترها پیدا نشد</strong>
+        فیلترها را پاک کنید.
+      </div>`;
+    return;
+  }
+
+  $("#tableHost").innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>رویداد تراکنش</th>
+            <th>نوع فعالیت</th>
+            <th>سیستم</th>
+            <th>رویداد مقصد در GL</th>
+            <th>وضعیت نگاشت</th>
+            <th>وضعیت پردازش</th>
+            <th>روش پردازش</th>
+            <th>تاریخ ایجاد</th>
+            <th>آخرین به‌روزرسانی</th>
+            <th>آخرین تغییر‌دهنده</th>
+            <th>عملیات</th>
+          </tr>
+        </thead>
+        <tbody>${rows.map(renderRow).join("")}</tbody>
+      </table>
+    </div>`;
+}
+
+function renderRow(record) {
+  const isUndefined = record.mappingStatus === "undefined";
+  const isActive = record.processStatus === "active";
+  return `
+    <tr>
+      <td><span class="cell-strong">${esc(record.eventName)}</span></td>
+      <td><span class="cell-strong">${esc(record.activityType)}</span></td>
+      <td>${esc(record.system)}</td>
+      <td class="mono">${esc(record.glEvent || "—")}</td>
+      <td><span class="badge ${isUndefined ? "warn" : "ok"}">${isUndefined ? "تعریف‌نشده" : "تعریف‌شده"}</span></td>
+      <td><span class="badge ${processBadgeClass(record.processStatus)}">${processLabel(record.processStatus)}</span></td>
+      <td><span class="badge plain ${isActive ? "brand" : ""}">${processMethod(record)}</span></td>
+      <td>${esc(record.createdAt)}</td>
+      <td>${esc(record.updatedAt)}</td>
+      <td>${esc(record.updatedBy)}</td>
+      <td>
+        <div class="row-actions">
+          <button class="menu-btn" data-menu="${esc(record.id)}" aria-label="عملیات" title="عملیات">⋯</button>
+        </div>
+      </td>
+    </tr>`;
+}
+
+/* ============================================================
+   عملیات
+   ============================================================ */
+function closeMenu() {
+  document.querySelectorAll(".menu-btn.open").forEach(btn => btn.classList.remove("open"));
+  $("#rowMenu")?.remove();
+}
+
+function openMenu(id, button) {
+  if (button.classList.contains("open")) { closeMenu(); return; }
+  closeMenu();
+
+  const record = records.find(item => item.id === id);
+  if (!record) return;
+
+  const isUndefined = record.mappingStatus === "undefined";
+  button.classList.add("open");
+
+  const menu = document.createElement("div");
+  menu.id = "rowMenu";
+  menu.className = "row-menu";
+  menu.innerHTML = `
+    <button data-act="edit" data-id="${esc(record.id)}">${isUndefined ? "تعریف نگاشت" : "ویرایش نگاشت"}</button>
+    <a class="${record.history.length ? "" : "disabled"}" href="gl-mapping-history.html?id=${encodeURIComponent(record.id)}">تاریخچه تغییرات</a>
+    <button data-act="export" data-id="${esc(record.id)}" ${isUndefined ? "disabled" : ""}>Export</button>
+    <button data-act="import" data-id="${esc(record.id)}">Import</button>`;
+  document.body.appendChild(menu);
+
+  const rect = button.getBoundingClientRect();
+  const box = menu.getBoundingClientRect();
+  let top = rect.bottom + 6;
+  let left = rect.right - box.width;
+  if (left < 8) left = 8;
+  if (top + box.height > window.innerHeight - 8) top = Math.max(8, rect.top - box.height - 6);
+  menu.style.top = `${top}px`;
+  menu.style.left = `${left}px`;
+}
+
+function goToEditor(record, options = {}) {
+  const params = new URLSearchParams({
+    id: record.id,
+    event: record.eventName,
+    activity: record.activityType,
+    system: record.system,
+    glEvent: record.glEvent || ""
+  });
+  if (options.imported) params.set("imported", "1");
+  location.href = `gl-mapping-editor.html?${params}`;
+}
+
+function exportRecord(record) {
+  const current = record.history[0];
+  const payload = {
+    format: "oa-gl-mapper-v2",
+    exportedAt: stamp(),
+    eventName: record.eventName,
+    activityType: record.activityType,
+    system: record.system,
+    glEvent: record.glEvent,
+    rows: current?.rows || []
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `gl-mapper-${record.eventName}-${record.activityType}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+  showToast("فایل Export آماده شد.");
+}
+
+let importTargetId = null;
+
+function startImport(id) {
+  importTargetId = id;
+  $("#importFileInput").value = "";
+  $("#importFileInput").click();
+}
+
+async function handleImportFile(file) {
+  try {
+    const payload = JSON.parse(await file.text());
+    if (!Array.isArray(payload.rows) || !payload.rows.length) {
+      showToast("فایل Import معتبر نیست؛ فهرست قواعد خالی است.");
+      return;
+    }
+    const record = importTargetId
+      ? records.find(item => item.id === importTargetId)
+      : records.find(item => item.eventName === payload.eventName && item.activityType === payload.activityType);
+    if (!record) {
+      showToast("ردیف مقصد برای Import پیدا نشد.");
+      return;
+    }
+    localStorage.setItem("gl-mapper-import", JSON.stringify(payload));
+    goToEditor(record, { imported: true });
+  } catch {
+    showToast("خواندن فایل Import ناموفق بود.");
+  } finally {
+    importTargetId = null;
+  }
+}
+
+/* ============================================================
+   رویدادها
+   ============================================================ */
+document.addEventListener("click", event => {
+  const menuBtn = event.target.closest("[data-menu]");
+  if (menuBtn) {
+    event.stopPropagation();
+    openMenu(menuBtn.dataset.menu, menuBtn);
+    return;
+  }
+
+  const trigger = event.target.closest("[data-act]");
+  if (trigger) {
+    const record = records.find(item => item.id === trigger.dataset.id);
+    closeMenu();
+    switch (trigger.dataset.act) {
+      case "edit": if (record) goToEditor(record); break;
+      case "export": if (record) exportRecord(record); break;
+      case "import": startImport(trigger.dataset.id); break;
+    }
+    return;
+  }
+
+  if (!event.target.closest("#rowMenu")) closeMenu();
+});
+
+window.addEventListener("scroll", closeMenu, true);
+window.addEventListener("resize", closeMenu);
+
+$("#eventFilter").addEventListener("change", event => { state.eventName = event.target.value; renderTable(); });
+$("#activityFilter").addEventListener("change", event => { state.activityType = event.target.value; renderTable(); });
+$("#systemFilter").addEventListener("change", event => { state.system = event.target.value; renderTable(); });
+$("#mappingStatusFilter").addEventListener("change", event => { state.mappingStatus = event.target.value; renderTable(); });
+$("#processStatusFilter").addEventListener("change", event => { state.processStatus = event.target.value; renderTable(); });
+$("#glEventFilter").addEventListener("change", event => { state.glEvent = event.target.value; renderTable(); });
+
+$("#clearFiltersBtn").addEventListener("click", () => {
+  Object.assign(state, { eventName: "", activityType: "", system: "", mappingStatus: "", processStatus: "", glEvent: "" });
+  ["#eventFilter", "#activityFilter", "#systemFilter", "#mappingStatusFilter", "#processStatusFilter", "#glEventFilter"].forEach(sel => { $(sel).value = ""; });
+  renderTable();
+});
+
+$("#importFileInput").addEventListener("change", event => {
+  const file = event.target.files?.[0];
+  if (file) handleImportFile(file);
+});
+
+function fillFilters() {
+  const options = values => `<option value="">همه</option>` +
+    [...new Set(values)].map(value => `<option value="${esc(value)}">${esc(value)}</option>`).join("");
+  $("#eventFilter").innerHTML = options(records.map(record => record.eventName));
+  $("#activityFilter").innerHTML = options(records.map(record => record.activityType));
+  $("#systemFilter").innerHTML = options(records.map(record => record.system));
+  $("#glEventFilter").innerHTML =
+    `<option value="">همه</option>` +
+    GL_EVENTS.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join("") +
+    `<option value="__none__">بدون رویداد مقصد</option>`;
+}
+
+fillFilters();
+renderTable();
+</script>
+</body>
+</html>

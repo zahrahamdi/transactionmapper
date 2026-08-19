@@ -1,0 +1,1572 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ویرایشگر نگاشت تراکنش به GL</title>
+<style>
+  :root {
+    --bg: #f3f6fb;
+    --surface: #ffffff;
+    --surface-soft: #f7f9fc;
+    --line: #dde4ef;
+    --line-strong: #c7d2e3;
+    --ink: #111c31;
+    --ink-soft: #3b4a63;
+    --muted: #64748b;
+    --brand: #2563eb;
+    --brand-soft: #e4edff;
+    --source: #0e7490;
+    --source-soft: #e0f5fa;
+    --ok: #0f7b57;
+    --ok-soft: #e2f6ee;
+    --warn: #97620a;
+    --warn-soft: #fff3d9;
+    --danger: #b3261e;
+    --danger-soft: #fdeceb;
+    --radius: 14px;
+    --shadow: 0 10px 32px rgba(19, 32, 56, .09);
+    --drawer-w: 390px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    background: var(--bg);
+    font: 13px/1.8 Tahoma, "Segoe UI", sans-serif;
+    text-align: right;
+  }
+
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: inherit; text-decoration: none; }
+  h1, h2, h3, p { margin: 0; }
+  .mono { direction: ltr; text-align: left; font-family: Consolas, monospace; }
+  .muted { color: var(--muted); }
+
+  /* ---------- header ---------- */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 11px 22px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(255,255,255,.94);
+    backdrop-filter: blur(12px);
+  }
+  .title-block { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .back-btn {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    font-size: 17px;
+  }
+  .title-block h1 { font-size: 16px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 7px 13px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    transition: .15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--line-strong); background: var(--surface-soft); }
+  .btn.primary { color: #fff; border-color: var(--brand); background: var(--brand); }
+  .btn.primary:hover { background: #1d4ed8; }
+  .btn.small { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+  .btn.ghost { background: transparent; }
+  .btn.danger { color: var(--danger); border-color: #f0cdcb; background: var(--danger-soft); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: var(--surface-soft);
+    font-size: 15px;
+    line-height: 1;
+  }
+  .icon-btn:hover { border-color: var(--line-strong); }
+  .icon-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+  /* ---------- layout ---------- */
+  main {
+    max-width: 1680px;
+    margin: 0 auto;
+    padding: 16px 22px 88px;
+    transition: padding-left .2s ease;
+  }
+  body.drawer-open main { padding-left: calc(var(--drawer-w) + 22px); }
+
+  .banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 11px 14px;
+    border: 1px solid #f0dcb0;
+    border-radius: 12px;
+    background: var(--warn-soft);
+    color: var(--warn);
+    font-size: 12px;
+  }
+  .banner[hidden] { display: none; }
+
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 15px;
+    border-bottom: 1px solid var(--line);
+  }
+  .panel-head h2 { font-size: 13px; }
+  .count-chip {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--brand-soft);
+    color: var(--brand);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .context-bar {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 14px 15px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .field { display: grid; gap: 5px; min-width: 0; }
+  .field > span { color: var(--muted); font-size: 11px; font-weight: 700; }
+  .field .req { color: var(--danger); }
+  .input, .select {
+    width: 100%;
+    min-height: 36px;
+    padding: 7px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    background: var(--surface);
+    outline: none;
+  }
+  .input:focus, .select:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+  .input[readonly] { background: var(--surface-soft); color: var(--ink-soft); }
+  .input.invalid { border-color: var(--danger); background: #fffafa; }
+
+  .workbench {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  /* ---------- source palette (right) ---------- */
+  .palette { position: sticky; top: 74px; display: flex; flex-direction: column; max-height: calc(100vh - 96px); overflow: hidden; }
+  .palette-tools { display: grid; gap: 8px; padding: 11px 12px; border-bottom: 1px solid var(--line); background: var(--surface-soft); }
+  .pal-all {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    align-items: center;
+    gap: 9px;
+    padding: 8px 17px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink-soft);
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .pal-all input { width: 16px; height: 16px; accent-color: var(--brand); }
+  .palette-list { flex: 1; overflow: auto; padding: 8px; display: grid; gap: 4px; align-content: start; }
+
+  .pal-item {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto 28px;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    cursor: pointer;
+    transition: .12s ease;
+    margin-right: calc(var(--depth) * 15px);
+  }
+  .pal-item:hover { border-color: var(--brand); }
+  .pal-item.checked { border-color: var(--brand); background: var(--brand-soft); }
+  .pal-item.partial { border-color: var(--brand); background: #f4f8ff; }
+  .pal-item.group { cursor: default; background: var(--surface-soft); border-style: dashed; }
+  .pal-item.group:hover { border-color: var(--line); }
+  .pal-item input { width: 16px; height: 16px; accent-color: var(--brand); }
+  .pal-main { min-width: 0; }
+  .pal-name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    direction: ltr;
+    text-align: right;
+    font: 700 13px/1.6 Consolas, monospace;
+  }
+  .pal-note { display: block; color: var(--muted); font-size: 10px; text-align: right; }
+  .type-chip {
+    justify-self: start;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: var(--brand-soft);
+    color: var(--brand);
+    font: 10px Consolas, monospace;
+  }
+  .pal-del {
+    justify-self: start;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1;
+  }
+  .pal-del:hover { background: var(--danger-soft); color: var(--danger); }
+  .future { display: grid; gap: 5px; padding-top: 7px; border-top: 1px dashed var(--line-strong); }
+  .future-title { color: var(--ink-soft); font-size: 11px; font-weight: 700; }
+  .future-form { display: grid; grid-template-columns: minmax(0,1fr) 92px auto; gap: 6px; }
+
+  /* ---------- rules canvas (left) ---------- */
+  .canvas-list { padding: 9px; display: grid; gap: 6px; }
+  .mrow {
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--surface);
+    transition: .12s ease;
+  }
+  .mrow:hover { border-color: var(--line-strong); }
+  .mrow.selected { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+  .mrow.invalid { border-color: #eab8b4; }
+
+  .mrow-head {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) 30px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 10px;
+    cursor: pointer;
+  }
+  .mrow-index {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: var(--surface-soft);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .node {
+    min-width: 0;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface-soft);
+  }
+  .node.source, .node.target { border-right: 3px solid var(--brand); }
+  .node-path {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    direction: ltr;
+    text-align: left;
+    font: 700 12px/1.7 Consolas, monospace;
+  }
+  .node-type { color: var(--muted); font: 10px Consolas, monospace; direction: ltr; }
+  .arrow { text-align: center; color: #9aa6bb; font-size: 15px; }
+  .mrow-actions { display: flex; align-items: center; gap: 4px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 10px 9px 10px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--surface-soft);
+    color: var(--ink-soft);
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .chip.req { background: var(--warn-soft); color: var(--warn); }
+  .chip.opt { background: var(--surface-soft); color: var(--muted); }
+  .chip.arr { background: var(--brand-soft); color: var(--brand); }
+  .chip.enr { background: var(--source-soft); color: #0b5c70; font-family: Consolas, monospace; }
+  .chip.enr-field {
+    background: var(--surface);
+    border: 1px solid #bfe4ee;
+    color: #0b5c70;
+    font-family: Consolas, monospace;
+    direction: ltr;
+  }
+  .chip.err { background: var(--danger-soft); color: var(--danger); }
+
+  .subrows {
+    margin: 0 6px 8px 16px;
+    padding-right: 13px;
+    border-right: 2px dashed #cfd9e8;
+    display: grid;
+    gap: 6px;
+  }
+  .sub-empty {
+    padding: 11px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 9px;
+    background: var(--surface-soft);
+    color: var(--muted);
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .empty-canvas { padding: 48px 20px; text-align: center; color: var(--muted); }
+  .empty-canvas strong { display: block; margin-bottom: 5px; color: var(--ink); font-size: 14px; }
+
+  /* ---------- settings drawer (left) ---------- */
+  .drawer {
+    position: fixed;
+    z-index: 25;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    width: var(--drawer-w);
+    max-width: 100vw;
+    height: 100vh;
+    background: var(--surface);
+    border-left: 1px solid var(--line);
+    box-shadow: -18px 0 50px rgba(15,23,42,.16);
+  }
+  .drawer[hidden] { display: none; }
+  .drawer-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .drawer-head .label { color: var(--muted); font-size: 11px; font-weight: 700; }
+  .drawer-head .src { display: block; font: 700 14px/1.6 Consolas, monospace; direction: ltr; text-align: right; }
+  .drawer-body { flex: 1; overflow: auto; padding: 14px 16px; display: grid; gap: 14px; align-content: start; }
+
+  .segmented { display: flex; padding: 3px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--surface-soft); }
+  .segmented button {
+    flex: 1;
+    min-height: 30px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .segmented button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(19,32,56,.12); font-weight: 700; }
+  .segmented button:disabled { opacity: .4; cursor: not-allowed; }
+
+  .array-box {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--surface-soft);
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .enrich-list { border: 1px solid var(--line); border-radius: 11px; overflow: hidden; }
+  .enrich-list-head {
+    display: grid;
+    grid-template-columns: 17px minmax(0, 1fr);
+    align-items: center;
+    gap: 9px;
+    padding: 8px 11px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-soft);
+    color: var(--ink-soft);
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .enrich-list-head input { width: 16px; height: 16px; accent-color: var(--brand); }
+  .erow {
+    display: grid;
+    grid-template-columns: 17px minmax(0, 1fr);
+    align-items: center;
+    gap: 9px;
+    padding: 8px 11px;
+    border-bottom: 1px solid #eef2f7;
+    background: var(--surface);
+    cursor: pointer;
+  }
+  .erow:last-child { border-bottom: 0; }
+  .erow:hover { background: #f8fbff; }
+  .erow.on { background: var(--brand-soft); }
+  .erow input { width: 16px; height: 16px; accent-color: var(--brand); }
+  .erow b { font: 700 13px/1.6 Consolas, monospace; direction: ltr; text-align: left; }
+
+  .error-line { color: var(--danger); font-size: 11px; }
+
+  /* ---------- preview ---------- */
+  .preview { margin-top: 14px; }
+  .preview-tools { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: end; padding: 13px 15px; }
+  .preview-out {
+    margin: 0;
+    padding: 15px;
+    max-height: 320px;
+    overflow: auto;
+    color: #dbe4f6;
+    background: #16202f;
+    border-radius: 0 0 var(--radius) var(--radius);
+    font: 11px/1.7 Consolas, monospace;
+    direction: ltr;
+    text-align: left;
+  }
+
+  .action-bar {
+    position: fixed;
+    z-index: 20;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 9px;
+    padding: 12px 22px;
+    border-top: 1px solid var(--line);
+    background: rgba(255,255,255,.96);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 -4px 24px rgba(19,32,56,.08);
+  }
+
+  .toast {
+    position: fixed;
+    z-index: 40;
+    right: 50%;
+    bottom: 78px;
+    padding: 10px 16px;
+    color: #fff;
+    border-radius: 10px;
+    background: #1b2740;
+    box-shadow: var(--shadow);
+    transform: translate(50%, 20px);
+    opacity: 0;
+    pointer-events: none;
+    transition: .2s ease;
+  }
+  .toast.show { transform: translate(50%, 0); opacity: 1; }
+
+  @media (max-width: 1320px) {
+    body.drawer-open main { padding-left: 22px; }
+  }
+  @media (max-width: 1180px) {
+    .context-bar { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .workbench { grid-template-columns: 1fr; }
+    .palette { position: static; max-height: none; }
+    .palette-list { max-height: 340px; }
+  }
+  @media (max-width: 720px) {
+    main { padding: 14px 12px 32px; }
+    .topbar { flex-wrap: wrap; }
+    .context-bar { grid-template-columns: 1fr; }
+    .mrow-head { grid-template-columns: 26px minmax(0,1fr) auto; }
+    .arrow { display: none; }
+    .node.target { grid-column: 2; }
+    .drawer { width: 100vw; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="title-block">
+    <h1>مدیریت نگاشت</h1>
+  </div>
+</header>
+
+<main>
+  <div class="banner" id="importBanner" hidden>
+    <strong>این نگاشت از فایل Import بارگذاری شده است.</strong>
+    <span>تا زمان تأیید، چیزی ذخیره نمی‌شود.</span>
+  </div>
+
+  <section class="context-bar">
+    <label class="field">
+      <span>نام رویداد تراکنش</span>
+      <input class="input mono" id="ctxEvent" readonly>
+    </label>
+    <label class="field">
+      <span>نوع فعالیت</span>
+      <input class="input mono" id="ctxActivity" readonly>
+    </label>
+    <label class="field">
+      <span>سیستم</span>
+      <input class="input mono" id="ctxSystem" readonly>
+    </label>
+    <label class="field">
+      <span>وضعیت پردازش</span>
+      <select class="select" id="ctxProcess">
+        <option value="stopped">متوقف</option>
+        <option value="active">فعال</option>
+        <option value="rejected">رد شده</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>رویداد مقصد در GL <b class="req">*</b></span>
+      <select class="select mono" id="ctxGlEvent"></select>
+    </label>
+  </section>
+
+  <div class="workbench">
+    <section class="panel palette">
+      <div class="panel-head">
+        <h2>همه فیلدهای تراکنش</h2>
+      </div>
+      <div class="palette-tools">
+        <input class="input mono" id="paletteSearch" placeholder="search field…">
+        <div class="future">
+          <span class="future-title">فیلد جدید — مسیر</span>
+          <div class="future-form">
+            <input class="input mono" id="futurePath" placeholder="batches[].purchase.amount">
+            <select class="select mono" id="futureType">
+              <option value="STRING">STRING</option>
+              <option value="INTEGER">INTEGER</option>
+              <option value="BOOLEAN">BOOLEAN</option>
+              <option value="OBJECT">OBJECT</option>
+              <option value="ARRAY">ARRAY</option>
+            </select>
+            <button class="btn small" id="addFutureBtn">افزودن</button>
+          </div>
+        </div>
+      </div>
+      <label class="pal-all">
+        <input type="checkbox" id="palAll">
+        <span>انتخاب همه</span>
+      </label>
+      <div class="palette-list" id="paletteList"></div>
+    </section>
+
+    <div>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>قواعد نگاشت</h2>
+        </div>
+        <div class="canvas-list" id="canvasList"></div>
+      </section>
+
+      <section class="panel preview">
+        <div class="panel-head">
+          <h2>آزمایش و پیش‌نمایش</h2>
+          <span class="muted" style="font-size:11px">بدون ثبت سند واقعی</span>
+        </div>
+        <div class="preview-tools">
+          <label class="field">
+            <span>کد رهگیری تراکنش</span>
+            <input class="input mono" id="trackingCode" value="TRX-1403-88421">
+          </label>
+          <button class="btn" id="runPreviewBtn">اجرای آزمایش</button>
+        </div>
+        <pre class="preview-out" id="previewOut">—</pre>
+      </section>
+    </div>
+  </div>
+</main>
+
+<aside class="drawer" id="settingsDrawer" hidden aria-label="تنظیمات فیلد">
+  <div class="drawer-head">
+    <div>
+      <span class="label">تنظیمات فیلد</span>
+      <span class="src" id="drawerSource">—</span>
+    </div>
+    <button class="icon-btn" id="drawerCloseBtn" aria-label="بستن">×</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<footer class="action-bar">
+  <button class="btn ghost" id="cancelBtn">انصراف</button>
+  <button class="btn primary" id="confirmBtn">تأیید اطلاعات</button>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ============================================================
+   منابع اطلاعات تکمیلی — از منبع ثابت خوانده می‌شود
+   ============================================================ */
+const ENRICHMENTS = [
+  { code: "none", label: "بدون منبع تکمیلی", fields: [] },
+  { code: "GetUser", label: "GetUser", fields: ["id", "name", "mobile", "nationalCode"] },
+  { code: "GetBusiness", label: "GetBusiness", fields: ["id", "name"] },
+  { code: "GetFundProvider", label: "GetFundProvider", fields: ["id", "name"] }
+];
+
+const GL_EVENTS = ["GL_PAYMENT", "GL_REFUND", "GL_SETTLEMENT", "GL_CHARGEBACK"];
+
+/* ============================================================
+   اسکیمای مبدأ — از آخرین JSON دریافتی ساخته می‌شود
+   ============================================================ */
+const schema = {
+  type: "Transaction",
+  fields: [
+    { name: "trackingCode", path: "trackingCode", dataType: "STRING", required: true },
+    { name: "amount", path: "amount", dataType: "INTEGER", required: true },
+    { name: "eventDate", path: "eventDate", dataType: "STRING", required: true },
+    { name: "userId", path: "userId", dataType: "STRING", required: true },
+    { name: "businessId", path: "businessId", dataType: "STRING", required: false },
+    { name: "fundProviderId", path: "fundProviderId", dataType: "STRING", required: false },
+    { name: "pspName", path: "pspName", dataType: "STRING", required: false },
+    { name: "isSuccessful", path: "isSuccessful", dataType: "BOOLEAN", required: true },
+    { name: "metadata", path: "metadata", dataType: "OBJECT", children: [
+      { name: "channel", path: "metadata.channel", dataType: "STRING", required: false },
+      { name: "terminalId", path: "metadata.terminalId", dataType: "STRING", required: false }
+    ]},
+    { name: "chunks", path: "chunks", dataType: "ARRAY", required: true, children: [
+      { name: "itemId", path: "chunks[].itemId", dataType: "STRING", required: true },
+      { name: "amount", path: "chunks[].amount", dataType: "INTEGER", required: true },
+      { name: "userId", path: "chunks[].userId", dataType: "STRING", required: false },
+      { name: "fundProviderId", path: "chunks[].fundProviderId", dataType: "STRING", required: false },
+      { name: "meta", path: "chunks[].meta", dataType: "OBJECT", children: [
+        { name: "sku", path: "chunks[].meta.sku", dataType: "STRING", required: false }
+      ]}
+    ]},
+    { name: "batches", path: "batches", dataType: "ARRAY", required: false, children: [
+      { name: "purchase", path: "batches[].purchase", dataType: "OBJECT", children: [
+        { name: "trackingCode", path: "batches[].purchase.trackingCode", dataType: "STRING", required: true },
+        { name: "amount", path: "batches[].purchase.amount", dataType: "INTEGER", required: true },
+        { name: "userId", path: "batches[].purchase.userId", dataType: "STRING", required: true },
+        { name: "eventDate", path: "batches[].purchase.eventDate", dataType: "STRING", required: false }
+      ]},
+      { name: "fee", path: "batches[].fee", dataType: "OBJECT", children: [
+        { name: "trackingCode", path: "batches[].fee.trackingCode", dataType: "STRING", required: true },
+        { name: "amount", path: "batches[].fee.amount", dataType: "INTEGER", required: true },
+        { name: "userId", path: "batches[].fee.userId", dataType: "STRING", required: false }
+      ]},
+      { name: "commission", path: "batches[].commission", dataType: "OBJECT", children: [
+        { name: "trackingCode", path: "batches[].commission.trackingCode", dataType: "STRING", required: false },
+        { name: "amount", path: "batches[].commission.amount", dataType: "INTEGER", required: true },
+        { name: "fundProviderId", path: "batches[].commission.fundProviderId", dataType: "STRING", required: false }
+      ]}
+    ]}
+  ]
+};
+
+const sampleTransaction = {
+  trackingCode: "TRX-1403-88421",
+  amount: 250000,
+  eventDate: "1403-12-18T16:40:00",
+  userId: "USR-9921",
+  businessId: "BIZ-440",
+  fundProviderId: "FP-17",
+  pspName: "PSP Alpha",
+  isSuccessful: true,
+  metadata: { channel: "APP", terminalId: null },
+  chunks: [
+    { itemId: "ITM-1", amount: 200000, userId: "USR-9921", fundProviderId: "FP-17", meta: { sku: "SKU-A" } },
+    { itemId: "ITM-2", amount: 50000, userId: "USR-3310", fundProviderId: null, meta: { sku: null } }
+  ],
+  batches: [
+    {
+      purchase: { trackingCode: "TRX-P-1001", amount: 200000, userId: "USR-9921", eventDate: "1403-12-18T16:40:00" },
+      fee: { trackingCode: "TRX-F-1001", amount: 4000, userId: "USR-9921" },
+      commission: { trackingCode: "TRX-C-1001", amount: 2000, fundProviderId: "FP-17" }
+    },
+    {
+      purchase: { trackingCode: "TRX-P-1002", amount: 50000, userId: "USR-3310", eventDate: "1403-12-18T16:41:00" },
+      fee: { trackingCode: "TRX-F-1002", amount: 1000, userId: "USR-3310" },
+      commission: { trackingCode: null, amount: 500, fundProviderId: null }
+    }
+  ]
+};
+
+const enrichmentSources = {
+  GetUser: {
+    "USR-9921": { id: "USR-9921", name: "Zahra Hamdi", mobile: "09121234567", nationalCode: "0012345678" },
+    "USR-3310": { id: "USR-3310", name: "Ali Rezaei", mobile: "09350001122", nationalCode: "0079998887" }
+  },
+  GetBusiness: { "BIZ-440": { id: "BIZ-440", name: "Sample Store" } },
+  GetFundProvider: { "FP-17": { id: "FP-17", name: "Alpha Provider" } }
+};
+
+/* ============================================================
+   وضعیت
+   ============================================================ */
+const params = new URLSearchParams(location.search);
+
+const context = {
+  id: params.get("id") || "m-new",
+  eventName: params.get("event") || "PaymentSucceeded",
+  activityType: params.get("activity") || "Purchase",
+  system: params.get("system") || "Payment",
+  glEvent: params.get("glEvent") || "",
+  processStatus: "stopped",
+  isImported: params.get("imported") === "1"
+};
+
+let rows = [];
+let selectedRowId = null;
+const paletteChecked = new Set();
+let searchTerm = "";
+
+const $ = sel => document.querySelector(sel);
+const esc = value => String(value ?? "")
+  .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+  .replaceAll('"', "&quot;").replaceAll("'", "&#039;");
+const fa = n => Number(n || 0).toLocaleString("fa-IR");
+const uid = () => "r" + Math.random().toString(36).slice(2, 9);
+const enrichmentOf = code => ENRICHMENTS.find(item => item.code === code) || ENRICHMENTS[0];
+
+function showToast(message) {
+  const toast = $("#toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => toast.classList.remove("show"), 2500);
+}
+
+/* ============================================================
+   اسکیما
+   ============================================================ */
+function flatten(fields, depth = 0) {
+  return (fields || []).flatMap(field => [{ field, depth }, ...flatten(field.children, depth + 1)]);
+}
+
+function findField(path) {
+  return flatten(schema.fields).find(item => item.field.path === path)?.field || null;
+}
+
+const mappableOf = field => flatten(field?.children || []).map(item => item.field);
+
+/* مسیر آرایه‌ای که این فیلد داخل آن است، در غیر این صورت null */
+function owningArrayPath(path) {
+  const index = path.indexOf("[]");
+  return index === -1 ? null : path.slice(0, index);
+}
+
+/* نام نمایشی داخل قاعده: نسبی به آرایه در بر گیرنده */
+function relativeName(path) {
+  const arrayPath = owningArrayPath(path);
+  return arrayPath ? path.slice(`${arrayPath}[].`.length) : path;
+}
+
+/* ============================================================
+   قواعد
+   ============================================================ */
+function findRow(id, list = rows) {
+  for (const row of list) {
+    if (row.id === id) return row;
+    const found = row.items ? findRow(id, row.items) : null;
+    if (found) return found;
+  }
+  return null;
+}
+
+function findParentList(id, list = rows) {
+  for (const row of list) {
+    if (row.id === id) return list;
+    const found = row.items ? findParentList(id, row.items) : null;
+    if (found) return found;
+  }
+  return null;
+}
+
+function allRows(list = rows) {
+  return list.flatMap(row => [row, ...(row.items ? allRows(row.items) : [])]);
+}
+
+function usedPaths() {
+  return new Set(allRows().map(row => row.schemaPath));
+}
+
+/* آرایه یا آبجکت، ظرفِ زیرنگاشت‌هاست */
+const isArrayRow = row => row.dataType === "ARRAY";
+const isObjectRow = row => row.dataType === "OBJECT";
+const isContainerRow = row => isArrayRow(row) || isObjectRow(row);
+
+function makeRow(field, overrides = {}) {
+  return {
+    id: uid(),
+    source: field.name,
+    schemaPath: field.path,
+    dataType: field.dataType,
+    target: field.name,
+    required: !field.anticipated,
+    enrichType: "none",
+    enrichFields: [],
+    items: [],
+    ...overrides
+  };
+}
+
+const rowByPath = path => allRows().find(row => row.schemaPath === path) || null;
+
+function parentFieldOf(path) {
+  for (const { field } of flatten(schema.fields)) {
+    if ((field.children || []).some(child => child.path === path)) return field;
+  }
+  return null;
+}
+
+/* ظرف والد را بدون انتخاب همهٔ فرزندان می‌سازد */
+function ensureContainer(field) {
+  let row = rowByPath(field.path);
+  if (row) return row;
+  row = makeRow(field);
+  row.items = [];
+  parentListFor(field).push(row);
+  return row;
+}
+
+function parentListFor(field) {
+  const parent = parentFieldOf(field.path);
+  if (!parent) return rows;
+  if (parent.dataType === "ARRAY" || parent.dataType === "OBJECT") {
+    return ensureContainer(parent).items;
+  }
+  return rows;
+}
+
+/* تیک فیلد = افزودن قاعده؛ تیک آرایه/آبجکت همهٔ فرزندان مستقیم را هم می‌آورد */
+function addField(path) {
+  const field = findField(path);
+  if (!field) return false;
+
+  if (field.dataType === "ARRAY" || field.dataType === "OBJECT") {
+    ensureContainer(field);
+    (field.children || []).forEach(child => addField(child.path));
+    return true;
+  }
+
+  if (rowByPath(path)) return false;
+  parentListFor(field).push(makeRow(field));
+  return true;
+}
+
+/* برداشتن تیک = حذف قاعده؛ ظرف خالی هم حذف می‌شود */
+function removeField(path) {
+  const row = rowByPath(path);
+  if (!row) return false;
+  const parent = findParentRow(row.id);
+  removeRow(row.id);
+  if (parent && isContainerRow(parent) && !(parent.items || []).length) {
+    removeField(parent.schemaPath);
+  }
+  return true;
+}
+
+function removeRow(id) {
+  const list = findParentList(id);
+  if (!list) return;
+  const index = list.findIndex(row => row.id === id);
+  const [removed] = list.splice(index, 1);
+  if (removed && allRows([removed]).some(row => row.id === selectedRowId)) selectedRowId = null;
+}
+
+function deleteRow(id) {
+  const row = findRow(id);
+  if (row) removeField(row.schemaPath);
+  syncDrawer();
+  renderAll();
+}
+
+function removeFromSchema(path) {
+  const walk = list => {
+    const index = list.findIndex(field => field.path === path);
+    if (index !== -1) return list.splice(index, 1)[0];
+    for (const field of list) {
+      if (!field.children) continue;
+      const found = walk(field.children);
+      if (found) return found;
+    }
+    return null;
+  };
+  return walk(schema.fields);
+}
+
+function deleteNewField(path) {
+  const field = findField(path);
+  if (!field?.anticipated) return;
+  const paths = [field.path, ...flatten(field.children || []).map(item => item.field.path)];
+  paths.reverse().forEach(itemPath => removeField(itemPath));
+  removeFromSchema(path);
+  syncDrawer();
+  renderAll();
+}
+
+/* اگر ردیف انتخاب‌شده حذف شده باشد، سایدبار بسته می‌شود */
+function syncDrawer() {
+  if (selectedRowId && findRow(selectedRowId)) return;
+  selectedRowId = null;
+  document.body.classList.remove("drawer-open");
+  $("#settingsDrawer").hidden = true;
+}
+
+function moveRow(id, direction) {
+  const list = findParentList(id);
+  if (!list) return;
+  const index = list.findIndex(row => row.id === id);
+  const next = direction === "up" ? index - 1 : index + 1;
+  if (next < 0 || next >= list.length) return;
+  [list[index], list[next]] = [list[next], list[index]];
+  renderAll();
+}
+
+/* ============================================================
+   اعتبارسنجی
+   ============================================================ */
+const NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const PATH_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*(\[\])?(?:\.[A-Za-z_][A-Za-z0-9_]*(\[\])?)*$/;
+
+function parsePathSegments(path) {
+  const segments = [];
+  let rest = path.trim();
+  while (rest) {
+    const match = rest.match(/^([A-Za-z_][A-Za-z0-9_]*)(\[\])?/);
+    if (!match) return null;
+    segments.push({ name: match[1], isArray: Boolean(match[2]) });
+    rest = rest.slice(match[0].length);
+    if (!rest) break;
+    if (rest[0] !== ".") return null;
+    rest = rest.slice(1);
+  }
+  return segments.length ? segments : null;
+}
+
+function pathForSegments(segments, index) {
+  if (index === 0) return segments[0].name;
+  let path = segments[0].name;
+  if (segments[0].isArray) path += "[]";
+  for (let i = 1; i <= index; i++) path += `.${segments[i].name}`;
+  return path;
+}
+
+function containerTypeForSegment(segments, index) {
+  if (segments[index].isArray) return "ARRAY";
+  if (index < segments.length - 1) return "OBJECT";
+  return null;
+}
+
+function parseFieldPathInput(rawPath) {
+  const segments = parsePathSegments(rawPath);
+  if (!segments) return null;
+  return {
+    segments,
+    path: pathForSegments(segments, segments.length - 1)
+  };
+}
+
+function findFieldParentListFromSegments(segments, index) {
+  if (index === 0) return schema.fields;
+  const parentPath = pathForSegments(segments, index - 1);
+  const parent = findField(parentPath);
+  if (!parent) return null;
+  parent.children ||= [];
+  return parent.children;
+}
+
+function upsertSchemaField(parsed, dataType, anticipated = true) {
+  const { segments, path } = parsed;
+  if (findField(path)) return findField(path);
+
+  for (let i = 0; i < segments.length - 1; i++) {
+    const segmentPath = pathForSegments(segments, i);
+    const containerType = containerTypeForSegment(segments, i);
+    let node = findField(segmentPath);
+    if (!node) {
+      node = {
+        name: segments[i].name,
+        path: segmentPath,
+        dataType: containerType,
+        required: false,
+        anticipated: true,
+        children: []
+      };
+      const parentList = findFieldParentListFromSegments(segments, i);
+      if (!parentList) return null;
+      parentList.push(node);
+    }
+    node.children ||= [];
+  }
+
+  const leaf = segments[segments.length - 1];
+  const field = {
+    name: leaf.name,
+    path,
+    dataType,
+    required: false,
+    anticipated,
+    ...(dataType === "ARRAY" || dataType === "OBJECT" ? { children: [] } : {})
+  };
+  const parentList = findFieldParentListFromSegments(segments, segments.length - 1);
+  if (!parentList) return null;
+  parentList.push(field);
+  return field;
+}
+
+function rowErrors(row, siblings) {
+  const errors = [];
+  const target = row.target.trim();
+  if (!target) errors.push("عنوان فیلد مقصد خالی است");
+  else if (!NAME_PATTERN.test(target)) errors.push("عنوان فیلد مقصد معتبر نیست");
+  else if (siblings.filter(item => item.target.trim() === target).length > 1) errors.push("عنوان فیلد مقصد تکراری است");
+  if (row.enrichType !== "none" && !row.enrichFields.length) errors.push("فیلدی از منبع اطلاعات تکمیلی انتخاب نشده است");
+  if (isContainerRow(row) && !(row.items || []).length) errors.push("فیلدی از زیرمجموعه انتخاب نشده است");
+  return errors;
+}
+
+function collectErrors(list = rows) {
+  return list.flatMap(row => [
+    ...rowErrors(row, list).map(message => ({ id: row.id, message })),
+    ...(row.items ? collectErrors(row.items) : [])
+  ]);
+}
+
+function modelErrors() {
+  const errors = collectErrors();
+  if (!rows.length) errors.unshift({ id: null, message: "حداقل یک قاعده نگاشت لازم است" });
+  if (!context.glEvent) errors.unshift({ id: null, message: "رویداد مقصد GL انتخاب نشده است" });
+  return errors;
+}
+
+/* ============================================================
+   پالت — تیک هر فیلد یعنی همان لحظه به قواعد نگاشت اضافه/حذف می‌شود
+   ============================================================ */
+function findParentRow(id, list = rows) {
+  for (const row of list) {
+    if ((row.items || []).some(item => item.id === id)) return row;
+    const found = row.items ? findParentRow(id, row.items) : null;
+    if (found) return found;
+  }
+  return null;
+}
+
+function paletteFields() {
+  const query = searchTerm.trim().toLowerCase();
+  return flatten(schema.fields).filter(({ field }) =>
+    !query || [field.name, field.path, field.dataType].join(" ").toLowerCase().includes(query)
+  );
+}
+
+/* وضعیت تیک: آرایه وقتی کامل است که خودش و همهٔ اقلامش در نگاشت باشند */
+function fieldCheckState(field) {
+  if (field.dataType !== "ARRAY" && field.dataType !== "OBJECT") {
+    return rowByPath(field.path) ? "on" : "off";
+  }
+  const row = rowByPath(field.path);
+  if (!row) return "off";
+  const children = field.children || [];
+  if (!children.length) return "on";
+  const states = children.map(fieldCheckState);
+  if (states.every(state => state === "on")) return "on";
+  if (states.every(state => state === "off") && !(row.items || []).length) return "off";
+  return "partial";
+}
+
+function toggleField(path, checked) {
+  if (checked) addField(path);
+  else removeField(path);
+  syncDrawer();
+  renderAll();
+}
+
+function visibleSelectable() {
+  return paletteFields().map(({ field }) => field);
+}
+
+function renderPalette() {
+  const items = paletteFields();
+
+  const visible = visibleSelectable();
+  const states = visible.map(fieldCheckState);
+  const allOn = visible.length > 0 && states.every(state => state === "on");
+  const someOn = states.some(state => state !== "off");
+  const allBox = $("#palAll");
+  allBox.checked = allOn;
+  allBox.indeterminate = !allOn && someOn;
+
+  if (!items.length) {
+    $("#paletteList").innerHTML = `<p class="muted" style="padding:14px; text-align:center; font-size:11px">فیلدی پیدا نشد</p>`;
+    return;
+  }
+
+  $("#paletteList").innerHTML = items.map(({ field, depth }) => {
+    const checkState = fieldCheckState(field);
+    const state = checkState === "on" ? "checked" : checkState === "partial" ? "partial" : "";
+
+    const control = `<input type="checkbox" ${checkState === "on" ? "checked" : ""}
+           ${checkState === "partial" ? 'data-partial="1"' : ""} data-pal-check="${esc(field.path)}">`;
+
+    const note = field.anticipated ? "فیلد جدید" : "";
+    const removeBtn = field.anticipated
+      ? `<button class="pal-del" type="button" data-remove-schema="${esc(field.path)}" title="حذف فیلد جدید">×</button>`
+      : `<span></span>`;
+
+    return `
+      <div class="pal-item ${state}" style="--depth:${depth}">
+        ${control}
+        <span class="pal-main">
+          <span class="pal-name">${esc(field.name)}</span>
+          ${note ? `<span class="pal-note">${esc(note)}</span>` : ""}
+        </span>
+        <span class="type-chip">${esc(field.dataType)}</span>
+        ${removeBtn}
+      </div>`;
+  }).join("");
+
+  $("#paletteList").querySelectorAll('[data-partial="1"]').forEach(box => { box.indeterminate = true; });
+}
+
+/* ============================================================
+   بوم قواعد
+   ============================================================ */
+function targetPreview(row) {
+  if (row.enrichType !== "none") return `${row.target} { ${row.enrichFields.join(", ") || "…"} }`;
+  if (isArrayRow(row)) return `${row.target} [ ${(row.items || []).map(item => item.target).join(", ") || "…"} ]`;
+  if (isObjectRow(row)) return `${row.target} { ${(row.items || []).map(item => item.target).join(", ") || "…"} }`;
+  return row.target;
+}
+
+function renderCanvas() {
+  const errors = modelErrors();
+  const errorsByRow = new Map();
+  errors.forEach(error => {
+    if (!error.id) return;
+    errorsByRow.set(error.id, [...(errorsByRow.get(error.id) || []), error.message]);
+  });
+
+  if (!rows.length) {
+    $("#canvasList").innerHTML = `
+      <div class="empty-canvas">
+        <strong>هنوز قاعده‌ای تعریف نشده است</strong>
+        از پالت سمت راست فیلدها را انتخاب و اضافه کنید.
+      </div>`;
+    return;
+  }
+
+  $("#canvasList").innerHTML = rows.map((row, index) => renderRow(row, index, rows, errorsByRow)).join("");
+}
+
+function renderRow(row, index, siblings, errorsByRow) {
+  const rowErrorList = errorsByRow.get(row.id) || [];
+
+  const chips = [
+    row.required ? `<span class="chip req">اجباری</span>` : `<span class="chip opt">اختیاری</span>`,
+    rowErrorList.length ? `<span class="chip err">${esc(rowErrorList[0])}</span>` : ""
+  ].filter(Boolean).join("");
+
+  return `
+    <div class="mrow ${row.id === selectedRowId ? "selected" : ""} ${rowErrorList.length ? "invalid" : ""}" data-row="${row.id}">
+      <div class="mrow-head" data-select="${row.id}">
+        <span class="mrow-index">${fa(index + 1)}</span>
+        <span class="node source">
+          <span class="node-path" title="${esc(row.schemaPath)}">${esc(row.source)}</span>
+          <span class="node-type">${esc(row.dataType)}</span>
+        </span>
+        <span class="arrow">←</span>
+        <span class="node target">
+          <span class="node-path" title="${esc(targetPreview(row))}">${esc(targetPreview(row))}</span>
+          <span class="node-type">GL</span>
+        </span>
+        <span class="mrow-actions">
+          <button class="icon-btn" data-move="up" data-id="${row.id}" ${index === 0 ? "disabled" : ""} title="بالا">↑</button>
+          <button class="icon-btn" data-move="down" data-id="${row.id}" ${index === siblings.length - 1 ? "disabled" : ""} title="پایین">↓</button>
+          <button class="icon-btn" data-delete="${row.id}" title="حذف">×</button>
+        </span>
+      </div>
+      <div class="chips">${chips}</div>
+      ${isContainerRow(row) ? `
+        <div class="subrows">
+          ${(row.items || []).length
+            ? row.items.map((child, childIndex) => renderRow(child, childIndex, row.items, errorsByRow)).join("")
+            : `<div class="sub-empty">از پالت، فیلدهای داخل ${esc(row.source)} را اضافه کنید</div>`}
+        </div>` : ""}
+    </div>`;
+}
+
+/* ============================================================
+   سایدبار تنظیمات
+   ============================================================ */
+function openDrawer(id) {
+  const row = findRow(id);
+  if (!row) return;
+  selectedRowId = id;
+  document.body.classList.add("drawer-open");
+  $("#settingsDrawer").hidden = false;
+  renderCanvas();
+  renderDrawer();
+}
+
+function closeDrawer() {
+  selectedRowId = null;
+  document.body.classList.remove("drawer-open");
+  $("#settingsDrawer").hidden = true;
+  renderCanvas();
+}
+
+function renderDrawer() {
+  const row = findRow(selectedRowId);
+  if (!row) { closeDrawer(); return; }
+
+  const siblings = findParentList(row.id) || [];
+  const errors = rowErrors(row, siblings);
+  const isContainer = isContainerRow(row);
+  const enrichment = enrichmentOf(row.enrichType);
+  const allEnrichChecked = enrichment.fields.length > 0 && row.enrichFields.length === enrichment.fields.length;
+  const someEnrichChecked = row.enrichFields.length > 0;
+
+  $("#drawerSource").textContent = row.schemaPath || row.source;
+
+  $("#drawerBody").innerHTML = `
+    <label class="field">
+      <span>عنوان فیلد در GL <b class="req">*</b></span>
+      <input class="input mono ${errors.some(m => m.includes("مقصد")) ? "invalid" : ""}" id="drawerTarget" value="${esc(row.target)}">
+    </label>
+
+    <div class="field">
+      <span>الزام فیلد</span>
+      <div class="segmented">
+        <button data-required="true" class="${row.required ? "on" : ""}">اجباری</button>
+        <button data-required="false" class="${!row.required ? "on" : ""}">اختیاری</button>
+      </div>
+    </div>
+
+    ${isContainer ? "" : `
+    <label class="field">
+      <span>منبع اطلاعات تکمیلی</span>
+      <select class="select mono" id="drawerEnrich">
+        ${ENRICHMENTS.map(item => `
+          <option value="${item.code}" ${row.enrichType === item.code ? "selected" : ""}>${esc(item.label)}</option>`).join("")}
+      </select>
+    </label>
+
+    ${row.enrichType !== "none" ? `
+      <div class="field">
+        <span>فیلدهای دریافتی از ${esc(enrichment.label)}</span>
+        <div class="enrich-list">
+          <label class="enrich-list-head">
+            <input type="checkbox" data-enrich-all ${allEnrichChecked ? "checked" : ""}>
+            <span>انتخاب همه</span>
+          </label>
+          ${enrichment.fields.map(name => `
+            <label class="erow ${row.enrichFields.includes(name) ? "on" : ""}">
+              <input type="checkbox" data-enrich-field value="${esc(name)}" ${row.enrichFields.includes(name) ? "checked" : ""}>
+              <b>${esc(name)}</b>
+            </label>`).join("")}
+        </div>
+      </div>` : ""}`}
+
+    ${errors.length ? `<p class="error-line">${errors.map(esc).join(" · ")}</p>` : ""}`;
+
+  const enrichAll = $("#drawerBody").querySelector("[data-enrich-all]");
+  if (enrichAll) enrichAll.indeterminate = !allEnrichChecked && someEnrichChecked;
+
+  $("#drawerTarget").addEventListener("input", event => {
+    row.target = event.target.value;
+    const node = document.querySelector(`.mrow[data-row="${row.id}"] > .mrow-head .node.target .node-path`);
+    if (node) node.textContent = targetPreview(row);
+  });
+}
+
+/* ============================================================
+   پیش‌نمایش
+   ============================================================ */
+function valueAtPath(source, path) {
+  return path.split(".").reduce((acc, key) => (acc == null ? null : acc[key]), source) ?? null;
+}
+
+function enrichValue(row, rawValue) {
+  const table = enrichmentSources[row.enrichType] || {};
+  const record = rawValue == null ? null : table[rawValue] || null;
+  return row.enrichFields.reduce((acc, name) => {
+    acc[name] = record ? record[name] ?? null : null;
+    return acc;
+  }, {});
+}
+
+function buildOutput(list, source) {
+  return list.reduce((output, row) => {
+    const key = row.target.trim() || "unnamed";
+    if (isArrayRow(row)) {
+      const items = valueAtPath(source, row.source);
+      output[key] = Array.isArray(items) ? items.map(item => buildOutput(row.items || [], item)) : null;
+      return output;
+    }
+    if (isObjectRow(row)) {
+      const obj = valueAtPath(source, row.source);
+      output[key] = (row.items || []).length ? buildOutput(row.items, obj || {}) : obj;
+      return output;
+    }
+    const raw = valueAtPath(source, row.source);
+    output[key] = row.enrichType !== "none" ? enrichValue(row, raw) : raw;
+    return output;
+  }, {});
+}
+
+function runPreview() {
+  const errors = modelErrors();
+  if (errors.length) {
+    $("#previewOut").textContent = errors.map(error => `- ${error.message}`).join("\n");
+    return;
+  }
+  const code = $("#trackingCode").value.trim();
+  if (!code) { $("#previewOut").textContent = "- کد رهگیری وارد نشده است"; return; }
+
+  $("#previewOut").textContent = JSON.stringify({
+    glEvent: context.glEvent,
+    previewOnly: true,
+    sourceTrackingCode: code,
+    document: buildOutput(rows, { ...sampleTransaction, trackingCode: code })
+  }, null, 2);
+}
+
+/* ============================================================
+   رویدادها
+   ============================================================ */
+$("#canvasList").addEventListener("click", event => {
+  const moveButton = event.target.closest("[data-move]");
+  if (moveButton) { event.stopPropagation(); moveRow(moveButton.dataset.id, moveButton.dataset.move); return; }
+
+  const deleteButton = event.target.closest("[data-delete]");
+  if (deleteButton) { event.stopPropagation(); deleteRow(deleteButton.dataset.delete); return; }
+
+  const head = event.target.closest("[data-select]");
+  if (head) {
+    if (selectedRowId === head.dataset.select) closeDrawer();
+    else openDrawer(head.dataset.select);
+  }
+});
+
+$("#drawerBody").addEventListener("click", event => {
+  const row = findRow(selectedRowId);
+  if (!row) return;
+
+  const requiredButton = event.target.closest("[data-required]");
+  if (requiredButton) {
+    row.required = requiredButton.dataset.required === "true";
+    renderAll();
+    return;
+  }
+
+});
+
+$("#drawerBody").addEventListener("change", event => {
+  const row = findRow(selectedRowId);
+  if (!row) return;
+
+  if (event.target.id === "drawerEnrich") {
+    row.enrichType = event.target.value;
+    row.enrichFields = [];
+    renderAll();
+    return;
+  }
+
+  if (event.target.matches("[data-enrich-all]")) {
+    row.enrichFields = event.target.checked ? [...enrichmentOf(row.enrichType).fields] : [];
+    renderAll();
+    return;
+  }
+
+  if (event.target.matches("[data-enrich-field]")) {
+    row.enrichFields = event.target.checked
+      ? [...row.enrichFields, event.target.value]
+      : row.enrichFields.filter(name => name !== event.target.value);
+    renderAll();
+  }
+});
+
+$("#drawerCloseBtn").addEventListener("click", closeDrawer);
+
+$("#paletteList").addEventListener("click", event => {
+  const removeBtn = event.target.closest("[data-remove-schema]");
+  if (removeBtn) {
+    event.preventDefault();
+    deleteNewField(removeBtn.dataset.removeSchema);
+    return;
+  }
+  if (event.target.closest("[data-pal-check]")) return;
+  const box = event.target.closest(".pal-item")?.querySelector("[data-pal-check]");
+  if (!box) return;
+  box.checked = !box.checked;
+  toggleField(box.dataset.palCheck, box.checked);
+});
+
+$("#paletteList").addEventListener("change", event => {
+  const box = event.target.closest("[data-pal-check]");
+  if (box) toggleField(box.dataset.palCheck, box.checked);
+});
+
+$("#palAll").addEventListener("change", event => {
+  visibleSelectable().forEach(field => {
+    if (event.target.checked) addField(field.path);
+    else removeField(field.path);
+  });
+  syncDrawer();
+  renderAll();
+});
+
+$("#paletteSearch").addEventListener("input", event => {
+  searchTerm = event.target.value;
+  renderPalette();
+});
+
+$("#addFutureBtn").addEventListener("click", () => {
+  const rawPath = $("#futurePath").value.trim();
+  if (!PATH_PATTERN.test(rawPath)) { showToast("مسیر فیلد معتبر نیست"); return; }
+
+  const parsed = parseFieldPathInput(rawPath);
+  if (!parsed) { showToast("مسیر فیلد معتبر نیست"); return; }
+  if (findField(parsed.path)) { showToast("این مسیر از قبل وجود دارد"); return; }
+
+  const dataType = $("#futureType").value;
+  const field = upsertSchemaField(parsed, dataType);
+  if (!field) { showToast("مسیر فیلد معتبر نیست"); return; }
+
+  $("#futurePath").value = "";
+  addField(parsed.path);
+  renderAll();
+  showToast(`${parsed.path} به نگاشت افزوده شد`);
+});
+
+function saveToastMessage() {
+  if (context.processStatus === "active") return "نگاشت ذخیره و فعال شد";
+  if (context.processStatus === "rejected") return "نگاشت ذخیره شد: رد شده";
+  return "نگاشت ذخیره شد: تعریف‌شده / متوقف";
+}
+
+$("#ctxGlEvent").addEventListener("change", event => { context.glEvent = event.target.value; });
+$("#ctxProcess").addEventListener("change", event => { context.processStatus = event.target.value; });
+
+$("#runPreviewBtn").addEventListener("click", runPreview);
+
+$("#cancelBtn").addEventListener("click", () => {
+  location.href = "gl-mapping-list.html";
+});
+
+$("#confirmBtn").addEventListener("click", () => {
+  const errors = modelErrors();
+  if (errors.length) { showToast(errors[0].message); renderAll(); return; }
+  localStorage.removeItem("gl-mapper-import");
+  showToast(saveToastMessage());
+  setTimeout(() => { location.href = "gl-mapping-list.html"; }, 1100);
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && selectedRowId) closeDrawer();
+});
+
+/* ============================================================
+   مقدار اولیه
+   ============================================================ */
+function renderAll() {
+  renderPalette();
+  renderCanvas();
+  if (selectedRowId) renderDrawer();
+}
+
+function importedRows(payload) {
+  const build = (list, parentPath = null, parentType = null) => (list || []).map(item => {
+    const guessed = !parentPath
+      ? item.source
+      : parentType === "ARRAY" ? `${parentPath}[].${item.source}` : `${parentPath}.${item.source}`;
+    const field = findField(item.schemaPath || guessed);
+    const schemaPath = field?.path || item.schemaPath || guessed;
+    const dataType = field?.dataType
+      || (item.items && item.items.length ? "OBJECT" : "STRING");
+    const isContainer = dataType === "ARRAY" || dataType === "OBJECT";
+    return {
+      id: uid(),
+      source: item.source,
+      schemaPath,
+      dataType,
+      target: item.target || item.source,
+      required: item.required !== false,
+      enrichType: isContainer ? "none" : (item.enrichType || "none"),
+      enrichFields: isContainer ? [] : (item.enrichFields || []),
+      items: build(item.items, schemaPath, dataType)
+    };
+  });
+  return build(payload.rows);
+}
+
+function seedDemoRows() {
+  addField("trackingCode");
+  addField("amount");
+
+  rows.push(makeRow(findField("userId"), {
+    target: "user", enrichType: "GetUser", enrichFields: ["id", "nationalCode", "mobile"]
+  }));
+  rows.push(makeRow(findField("fundProviderId"), {
+    target: "fundProvider", required: false, enrichType: "GetFundProvider", enrichFields: ["id", "name"]
+  }));
+
+  addField("chunks");
+}
+
+function init() {
+  $("#ctxEvent").value = context.eventName;
+  $("#ctxActivity").value = context.activityType;
+  $("#ctxSystem").value = context.system;
+  $("#ctxProcess").value = context.processStatus;
+  $("#ctxGlEvent").innerHTML =
+    `<option value="">—</option>` +
+    GL_EVENTS.map(item => `<option value="${item}" ${context.glEvent === item ? "selected" : ""}>${item}</option>`).join("");
+
+  const raw = context.isImported ? localStorage.getItem("gl-mapper-import") : null;
+  if (raw) {
+    try {
+      const payload = JSON.parse(raw);
+      rows = importedRows(payload);
+      context.glEvent = payload.glEvent || context.glEvent;
+      $("#ctxGlEvent").value = context.glEvent;
+      $("#importBanner").hidden = false;
+    } catch {
+      showToast("فایل Import قابل خواندن نبود");
+    }
+  } else if (!["m-1003", "m-1005", "m-new"].includes(context.id)) {
+    seedDemoRows();
+  }
+
+  renderAll();
+}
+
+init();
+</script>
+</body>
+</html>

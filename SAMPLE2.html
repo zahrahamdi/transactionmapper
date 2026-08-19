@@ -1,0 +1,1717 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>طراح نگاشت آبجکت</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --line: #e3e8f0;
+      --line-strong: #cfd7e5;
+      --text: #172033;
+      --muted: #697386;
+      --primary: #5b5bd6;
+      --primary-soft: #eeeeff;
+      --source: #0f8a74;
+      --source-soft: #e9f8f4;
+      --target: #3266d5;
+      --target-soft: #edf3ff;
+      --warning: #b86b16;
+      --warning-soft: #fff4e5;
+      --danger: #c23c4a;
+      --danger-soft: #ffedef;
+      --shadow: 0 12px 36px rgba(28, 39, 60, .08);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 8%, rgba(91, 91, 214, .08), transparent 24rem),
+        var(--bg);
+      font-family: Tahoma, "Segoe UI", sans-serif;
+      font-size: 14px;
+    }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(91, 91, 214, .2);
+      outline-offset: 2px;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 76px;
+      padding: 12px 28px;
+      border-bottom: 1px solid rgba(227, 232, 240, .9);
+      background: rgba(255, 255, 255, .88);
+      backdrop-filter: blur(14px);
+    }
+
+    .brand, .header-actions, .meta-strip, .panel-title, .node-title,
+    .badge-row, .toolbar, .field-actions, .empty-actions {
+      display: flex;
+      align-items: center;
+    }
+
+    .brand { gap: 12px; min-width: 260px; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      color: white;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #6868ea, #4141ad);
+      box-shadow: 0 8px 20px rgba(91, 91, 214, .24);
+    }
+    .brand-mark svg { width: 23px; }
+    .brand h1 { margin: 0 0 3px; font-size: 17px; }
+    .brand p { margin: 0; color: var(--muted); font-size: 12px; }
+
+    .mapping-name {
+      width: min(360px, 32vw);
+      padding: 10px 13px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      color: var(--text);
+      background: transparent;
+      text-align: center;
+      font-weight: 700;
+    }
+    .mapping-name:hover, .mapping-name:focus {
+      border-color: var(--line);
+      background: var(--surface-soft);
+    }
+
+    .header-actions { gap: 8px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 38px;
+      padding: 8px 13px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: var(--text);
+      background: var(--surface);
+      transition: .18s ease;
+    }
+    .btn:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+    .btn svg { width: 17px; height: 17px; }
+    .btn.primary { color: white; border-color: var(--primary); background: var(--primary); }
+    .btn.primary:hover { background: #4c4cc3; }
+    .btn:disabled { cursor: not-allowed; opacity: .5; transform: none; }
+    .btn.danger { color: var(--danger); border-color: #f0c9ce; background: var(--danger-soft); }
+    .btn.ghost { background: transparent; }
+    .btn.icon { width: 36px; min-height: 36px; padding: 0; }
+    .btn.small { min-height: 32px; padding: 5px 9px; font-size: 12px; }
+
+    .app-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 18px;
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 22px 28px 40px;
+    }
+
+    .workspace { min-width: 0; }
+    .meta-strip {
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+      padding: 12px 15px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, .72);
+    }
+    .type-pair { display: flex; align-items: center; gap: 10px; }
+    .type-box {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 180px;
+      padding: 9px 11px;
+      border-radius: 11px;
+    }
+    .type-box.source { color: #086a5a; background: var(--source-soft); }
+    .type-box.target { color: #2859bd; background: var(--target-soft); }
+    .type-icon {
+      display: grid;
+      place-items: center;
+      width: 29px;
+      height: 29px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, .75);
+    }
+    .type-box small { display: block; opacity: .72; font-size: 10px; }
+    .type-box strong { direction: ltr; display: block; margin-top: 2px; }
+    .pair-arrow { color: #99a3b5; font-size: 20px; }
+
+    .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--source); }
+    .status-dot.invalid { background: var(--danger); }
+
+    .source-query-panel, .mapping-panel, .inspector, .json-panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .source-query-panel {
+      margin-bottom: 14px;
+      padding: 14px 16px;
+    }
+    .source-query-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 11px;
+    }
+    .source-query-heading strong { font-size: 13px; }
+    .source-query-heading span { color: var(--muted); font-size: 10px; }
+    .source-query-fields {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+      align-items: end;
+      gap: 9px;
+    }
+    .source-query-fields label { min-width: 0; color: var(--muted); font-size: 10px; }
+    .source-query-fields label span { display: block; margin-bottom: 6px; }
+    .source-query-status { margin: 9px 2px 0; color: var(--muted); font-size: 10px; }
+    .source-query-status.success { color: var(--source); }
+    .source-query-status.error { color: var(--danger); }
+    .mapping-panel { overflow: hidden; }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 58px;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .panel-title { gap: 9px; }
+    .panel-title h2 { margin: 0; font-size: 14px; }
+    .count {
+      min-width: 24px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      color: var(--primary);
+      background: var(--primary-soft);
+      font-size: 11px;
+      text-align: center;
+    }
+    .toolbar { gap: 7px; }
+
+    .column-heads, .mapping-row {
+      display: grid;
+      grid-template-columns: minmax(210px, 1fr) 108px minmax(210px, 1fr) 36px;
+      align-items: center;
+      gap: 8px;
+    }
+    .column-heads {
+      padding: 9px 16px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-soft);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .column-heads span:nth-child(2) { text-align: center; }
+    .column-heads span:nth-child(3) { padding-right: 4px; }
+
+    .mapping-list { padding: 8px; }
+    .mapping-item {
+      position: relative;
+      margin-bottom: 6px;
+      border: 1px solid transparent;
+      border-radius: 13px;
+      transition: .18s ease;
+    }
+    .mapping-item:hover { border-color: var(--line); background: #fbfcfe; }
+    .mapping-item.selected {
+      border-color: rgba(91, 91, 214, .38);
+      background: #f8f8ff;
+      box-shadow: inset 3px 0 var(--primary);
+    }
+    .mapping-item.invalid { border-color: rgba(194, 60, 74, .28); }
+    .mapping-row { min-height: 66px; padding: 8px; }
+
+    .field-node {
+      position: relative;
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .field-node.source { border-right: 3px solid var(--source); }
+    .field-node.target { border-right: 3px solid var(--target); }
+    .node-title { justify-content: space-between; gap: 8px; }
+    .path {
+      direction: ltr;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .node-caption {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+    .node-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; }
+    .source .node-dot { background: var(--source); }
+    .target .node-dot { background: var(--target); }
+
+    .connector {
+      position: relative;
+      height: 34px;
+    }
+    .connector::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: 6px;
+      left: 6px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--target), var(--primary), var(--source));
+    }
+    .connector::after {
+      content: "";
+      position: absolute;
+      top: calc(50% - 4px);
+      left: 4px;
+      width: 8px;
+      height: 8px;
+      border-left: 2px solid var(--target);
+      border-bottom: 2px solid var(--target);
+      transform: rotate(45deg);
+    }
+    .connector-label {
+      position: absolute;
+      z-index: 1;
+      top: 50%;
+      right: 50%;
+      transform: translate(50%, -50%);
+      max-width: 92px;
+      padding: 3px 7px;
+      overflow: hidden;
+      color: var(--primary);
+      border: 1px solid #dcdcff;
+      border-radius: 999px;
+      background: white;
+      font-size: 9px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .row-menu { opacity: 0; transition: .18s; }
+    .mapping-item:hover .row-menu, .mapping-item.selected .row-menu { opacity: 1; }
+
+    .badge-row { gap: 5px; margin-top: 5px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 6px;
+      border-radius: 6px;
+      font-size: 9px;
+      font-weight: 700;
+    }
+    .badge.required { color: var(--warning); background: var(--warning-soft); }
+    .badge.array { color: var(--primary); background: var(--primary-soft); }
+    .badge.enrich { color: #2859bd; background: var(--target-soft); }
+    .badge.error { color: var(--danger); background: var(--danger-soft); }
+
+    .children {
+      position: relative;
+      margin: 0 28px 8px 12px;
+      padding-right: 17px;
+      border-right: 2px dashed #d8deea;
+    }
+    .children::before {
+      content: "";
+      position: absolute;
+      top: -9px;
+      right: -2px;
+      width: 17px;
+      height: 20px;
+      border-bottom: 2px dashed #d8deea;
+      border-radius: 0 0 10px 0;
+    }
+    .collapse-btn {
+      position: absolute;
+      z-index: 2;
+      top: 25px;
+      right: -13px;
+      display: grid;
+      place-items: center;
+      width: 25px;
+      height: 25px;
+      padding: 0;
+      color: var(--primary);
+      border: 1px solid #dcdcff;
+      border-radius: 8px;
+      background: white;
+    }
+    .mapping-item.collapsed > .children { display: none; }
+    .mapping-item.collapsed > .mapping-row .collapse-btn { transform: rotate(90deg); }
+
+    .empty-state {
+      padding: 52px 20px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .empty-state strong { display: block; margin-bottom: 8px; color: var(--text); }
+    .empty-actions { justify-content: center; margin-top: 16px; }
+
+    .sidebar { min-width: 0; }
+    .inspector {
+      position: sticky;
+      top: 98px;
+      overflow: hidden;
+    }
+    .inspector-empty { padding: 46px 24px; color: var(--muted); text-align: center; }
+    .inspector-empty .empty-icon {
+      display: grid;
+      place-items: center;
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 14px;
+      color: var(--primary);
+      border-radius: 17px;
+      background: var(--primary-soft);
+      font-size: 25px;
+    }
+    .form-body { padding: 15px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 7px;
+      color: #455069;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .input, .select {
+      width: 100%;
+      height: 40px;
+      padding: 8px 10px;
+      color: var(--text);
+      border: 1px solid var(--line-strong);
+      border-radius: 9px;
+      background: white;
+    }
+    .input.ltr, .select.ltr { direction: ltr; text-align: left; font-family: Consolas, monospace; }
+    .input.invalid { border-color: var(--danger); background: #fffafb; }
+    .hint { margin: 5px 2px 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .error-text { color: var(--danger); }
+    .catalog-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+    .catalog-status.success { color: var(--source); }
+    .catalog-status.error { color: var(--danger); }
+    .check-list {
+      display: grid;
+      gap: 7px;
+      max-height: 210px;
+      padding: 8px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface-soft);
+    }
+    .check-item {
+      display: flex !important;
+      align-items: center;
+      justify-content: flex-start !important;
+      gap: 9px;
+      min-height: 35px;
+      margin: 0 !important;
+      padding: 7px 9px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: white;
+      cursor: pointer;
+    }
+    .check-item:hover { border-color: var(--line-strong); }
+    .check-item input { width: 16px; height: 16px; accent-color: var(--primary); }
+    .check-item span { flex: 1; }
+    .check-item code { direction: ltr; color: var(--muted); font: 10px Consolas, monospace; }
+    .switch-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .switch {
+      position: relative;
+      width: 42px;
+      height: 23px;
+    }
+    .switch input { position: absolute; opacity: 0; }
+    .switch span {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #cdd4df;
+      transition: .2s;
+    }
+    .switch span::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: white;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+      transition: .2s;
+    }
+    .switch input:checked + span { background: var(--primary); }
+    .switch input:checked + span::after { transform: translateX(-19px); }
+    .field-actions { gap: 7px; padding-top: 4px; }
+    .field-actions .btn { flex: 1; }
+
+    .json-panel { margin-top: 16px; overflow: hidden; }
+    .json-panel .panel-header { min-height: 52px; }
+    .json-code {
+      direction: ltr;
+      max-height: 310px;
+      margin: 0;
+      padding: 16px;
+      overflow: auto;
+      color: #dbe3f5;
+      background: #182033;
+      font: 11px/1.65 Consolas, monospace;
+      text-align: left;
+      tab-size: 2;
+    }
+
+    dialog {
+      width: min(520px, calc(100vw - 32px));
+      padding: 0;
+      border: 0;
+      border-radius: 17px;
+      box-shadow: 0 30px 80px rgba(20, 28, 45, .28);
+    }
+    dialog::backdrop { background: rgba(15, 23, 42, .46); backdrop-filter: blur(2px); }
+    #sourceSchemaDialog { width: min(680px, calc(100vw - 32px)); }
+    .schema-toolbar {
+      display: flex;
+      gap: 8px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-soft);
+    }
+    .schema-toolbar .input { flex: 1; }
+    .schema-context {
+      padding: 9px 18px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+      font-size: 11px;
+    }
+    .schema-tree {
+      max-height: min(520px, 60vh);
+      padding: 10px;
+      overflow: auto;
+    }
+    .schema-field {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      width: calc(100% - (var(--depth) * 22px));
+      margin: 0 calc(var(--depth) * 22px) 6px 0;
+      padding: 10px 12px;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: white;
+      text-align: right;
+      transition: .15s ease;
+    }
+    .schema-field:hover { border-color: var(--primary); background: #f9f9ff; }
+    .schema-field.selected { border-color: var(--primary); background: var(--primary-soft); }
+    .schema-field-main { min-width: 0; }
+    .schema-field-title { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+    .schema-field-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .schema-path {
+      direction: ltr;
+      display: block;
+      overflow: hidden;
+      color: var(--muted);
+      font: 10px Consolas, monospace;
+      text-align: left;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .schema-type {
+      padding: 4px 7px;
+      color: var(--primary);
+      border-radius: 7px;
+      background: var(--primary-soft);
+      font: 9px Consolas, monospace;
+    }
+    .schema-select-mark {
+      display: none;
+      place-items: center;
+      width: 21px;
+      height: 21px;
+      color: white;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: white;
+      font-size: 12px;
+    }
+    .schema-field.multi { grid-template-columns: 22px minmax(0, 1fr) auto; }
+    .schema-field.multi .schema-select-mark { display: grid; }
+    .schema-field.selected .schema-select-mark { border-color: var(--primary); background: var(--primary); }
+    .schema-picker-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--line);
+      background: white;
+    }
+    .schema-picker-actions[hidden] { display: none; }
+    .schema-picker-actions span { color: var(--muted); font-size: 11px; }
+    .schema-empty { padding: 42px 20px; color: var(--muted); text-align: center; }
+    .source-picker-line { display: flex; gap: 7px; }
+    .source-picker-line .input { flex: 1; cursor: pointer; background: var(--surface-soft); }
+
+    .toast {
+      position: fixed;
+      z-index: 50;
+      bottom: 24px;
+      right: 50%;
+      padding: 11px 16px;
+      color: white;
+      border-radius: 10px;
+      background: #202b40;
+      box-shadow: var(--shadow);
+      transform: translate(50%, 25px);
+      opacity: 0;
+      pointer-events: none;
+      transition: .22s ease;
+    }
+    .toast.show { transform: translate(50%, 0); opacity: 1; }
+
+    @media (max-width: 1080px) {
+      .app-layout { grid-template-columns: 1fr; }
+      .inspector { position: static; }
+      .sidebar { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .json-panel { margin-top: 0; }
+    }
+    @media (max-width: 760px) {
+      html, body { max-width: 100%; overflow-x: hidden; }
+      .app-header {
+        position: static;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+          "brand actions"
+          "name name";
+        align-items: center;
+        padding: 12px 16px;
+      }
+      .brand { grid-area: brand; min-width: 0; overflow: hidden; }
+      .brand-mark { flex: 0 0 auto; }
+      .brand p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .header-actions { grid-area: actions; flex: 0 0 auto; }
+      .mapping-name {
+        grid-area: name;
+        grid-column: 1 / -1;
+        width: 100%;
+        text-align: right;
+        background: var(--surface-soft);
+      }
+      .btn-label { display: none; }
+      .app-layout {
+        width: 100%;
+        max-width: 100%;
+        grid-template-columns: minmax(0, 1fr);
+        padding: 14px 12px 30px;
+      }
+      .workspace, .sidebar, .mapping-panel, .meta-strip, .inspector, .json-panel {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+      }
+      .meta-strip { align-items: stretch; flex-direction: column; overflow: hidden; }
+      .type-pair {
+        display: grid;
+        width: 100%;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      }
+      .type-box { min-width: 0; padding: 8px; overflow: hidden; }
+      .type-box > span:last-child { min-width: 0; overflow: hidden; }
+      .type-box strong { overflow: hidden; text-overflow: ellipsis; }
+      .status { justify-content: center; }
+      .source-query-fields { grid-template-columns: 1fr; }
+      .mapping-panel { min-width: 0; }
+      .panel-header { flex-wrap: wrap; }
+      .column-heads { display: none; }
+      .mapping-row { width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr) 32px; gap: 7px; }
+      .field-node { grid-column: 1; width: 100%; min-width: 0; }
+      .field-node.source { grid-row: 1; }
+      .field-node.target { grid-row: 3; }
+      .connector { grid-column: 1; grid-row: 2; height: 28px; }
+      .connector::before {
+        top: 2px;
+        right: 50%;
+        bottom: 2px;
+        left: auto;
+        width: 2px;
+        height: auto;
+        background: linear-gradient(var(--source), var(--primary), var(--target));
+      }
+      .connector::after {
+        top: auto;
+        right: calc(50% - 4px);
+        bottom: 1px;
+        left: auto;
+        transform: rotate(-45deg);
+      }
+      .row-menu { grid-column: 2; grid-row: 1 / span 3; opacity: 1; }
+      .children { margin-right: 15px; padding-right: 9px; }
+      .sidebar { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M7 7h10M7 17h10M8 7l-3 3 3 3M16 11l3 3-3 3"/>
+        </svg>
+      </div>
+      <div>
+        <h1>طراح نگاشت آبجکت</h1>
+        <p>تعریف تبدیل داده بدون کدنویسی</p>
+      </div>
+    </div>
+
+    <input id="mappingName" class="mapping-name" value="نگاشت تراکنش به سند حسابداری" aria-label="نام نگاشت">
+
+    <div class="header-actions">
+      <a class="btn ghost" href="list.html" title="بازگشت به فهرست">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 12H5m6-6-6 6 6 6"/>
+        </svg>
+        <span class="btn-label">فهرست نگاشت‌ها</span>
+      </a>
+      <button class="btn ghost" id="resetBtn" title="بازنشانی">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        <span class="btn-label">بازنشانی</span>
+      </button>
+      <button class="btn" id="downloadBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg>
+        <span class="btn-label">دریافت خروجی</span>
+      </button>
+      <button class="btn primary" id="saveBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h12l2 2v14H5z"/><path d="M8 4v6h8V4M8 20v-6h8v6"/></svg>
+        <span class="btn-label">ذخیره پیش‌نویس</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-layout">
+    <section class="workspace">
+      <div class="meta-strip">
+        <div class="type-pair">
+          <div class="type-box source">
+            <span class="type-icon">{ }</span>
+            <span><small>آبجکت مبدأ</small><strong id="sourceType">Transaction</strong></span>
+          </div>
+          <span class="pair-arrow">←</span>
+          <div class="type-box target">
+            <span class="type-icon">{ }</span>
+            <span><small>آبجکت مقصد</small><strong id="targetType">Voucher</strong></span>
+          </div>
+        </div>
+        <div class="status">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">ساختار معتبر است</span>
+          <span>•</span>
+          <span>نسخه <b id="versionText">1</b></span>
+        </div>
+      </div>
+
+      <div class="source-query-panel">
+        <div class="source-query-heading">
+          <strong>مشخصات رویداد مبدأ</strong>
+          <span>اسکیما از جدیدترین پیام منطبق در صندوق ورودی ساخته می‌شود.</span>
+        </div>
+        <div class="source-query-fields">
+          <label>
+            <span>سیستم مبدأ</span>
+            <input class="input ltr" id="sourceSystemInput" placeholder="general-ledger">
+          </label>
+          <label>
+            <span>نوع رویداد</span>
+            <input class="input ltr" id="eventTypeInput" placeholder="TransactionCreated">
+          </label>
+          <label>
+            <span>نوع تجمیع</span>
+            <input class="input ltr" id="aggregateTypeInput" placeholder="Transaction">
+          </label>
+          <button class="btn primary" id="loadSourceSchemaBtn">دریافت اسکیما</button>
+        </div>
+        <p class="source-query-status" id="sourceQueryStatus">برای دریافت فیلدهای مبدأ، هر سه مقدار را وارد کنید.</p>
+      </div>
+
+      <div class="mapping-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <h2>نگاشت فیلدها</h2>
+            <span class="count" id="mappingCount">0</span>
+          </div>
+          <div class="toolbar">
+            <button class="btn small primary" id="addRootBtn" disabled>+ افزودن نگاشت</button>
+          </div>
+        </div>
+        <div class="column-heads">
+          <span>فیلد مبدأ</span>
+          <span>عملیات</span>
+          <span>فیلد مقصد</span>
+          <span></span>
+        </div>
+        <div class="mapping-list" id="mappingList"></div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <section class="inspector">
+        <div class="panel-header">
+          <div class="panel-title">
+            <h2>تنظیمات نگاشت</h2>
+            <span class="count" id="selectedIndex">—</span>
+          </div>
+        </div>
+        <div id="inspectorBody"></div>
+      </section>
+
+      <section class="json-panel">
+        <div class="panel-header">
+          <div class="panel-title"><h2>پیش‌نمایش زنده</h2></div>
+          <button class="btn small" id="copyBtn">کپی</button>
+        </div>
+        <pre class="json-code" id="jsonPreview"></pre>
+      </section>
+    </aside>
+  </main>
+
+  <dialog id="sourceSchemaDialog">
+    <div class="panel-header">
+      <div class="panel-title">
+        <h2>انتخاب فیلد مبدأ</h2>
+        <span class="count" id="sourceSchemaType">—</span>
+      </div>
+      <button class="btn icon ghost" id="closeSourceSchemaBtn" aria-label="بستن">×</button>
+    </div>
+    <div class="schema-toolbar">
+      <input class="input" id="sourceSchemaSearch" placeholder="جست‌وجوی نام یا مسیر فیلد…">
+      <button class="btn" id="reloadSourceSchemaBtn">به‌روزرسانی</button>
+    </div>
+    <div class="schema-context" id="sourceSchemaContext"></div>
+    <div class="schema-tree" id="sourceSchemaTree"></div>
+    <div class="schema-picker-actions" id="schemaPickerActions" hidden>
+      <span id="schemaSelectionCount">هیچ فیلدی انتخاب نشده است.</span>
+      <button class="btn primary" id="confirmSchemaSelectionBtn" disabled>افزودن فیلدهای انتخاب‌شده</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    const sampleData = {
+      version: 1,
+      mappings: [
+        { source: "id", target: "transactionId", isRequired: true, enrichType: "none" },
+        { source: "amount", target: "amount", isRequired: true, enrichType: "none" },
+        {
+          source: "userId", target: "user", isRequired: true, enrichType: "GetUser",
+          enrichFields: ["id", "firstName", "lastName", "mobile"]
+        },
+        {
+          source: "businessId", target: "business", isRequired: false, enrichType: "GetBusiness",
+          enrichFields: ["id", "name", "nationalId"]
+        },
+        {
+          source: "transactions", target: "articles", type: "array", isRequired: true, enrichType: "none",
+          items: [
+            { source: "id", target: "transactionId", isRequired: true, enrichType: "none" },
+            { source: "amount", target: "amount", isRequired: true, enrichType: "none" },
+            {
+              source: "cardId", target: "card", isRequired: false, enrichType: "GetCardProvider",
+              enrichFields: ["id", "providerCode", "providerName"]
+            }
+          ]
+        }
+      ]
+    };
+
+    const clone = value => JSON.parse(JSON.stringify(value));
+    let model = clone(sampleData);
+    let sourceObjectType = "Transaction";
+    const targetObjectType = "Voucher";
+    let selectedPath = [2];
+    const collapsed = new Set();
+    const enrichmentApiUrl = window.location.protocol === "file:"
+      ? "http://localhost:7096/digipay/api/gl/admin/enrichment-types"
+      : "/digipay/api/gl/admin/enrichment-types";
+    let enrichmentCatalog = [];
+    let enrichmentCatalogState = "loading";
+    let enrichmentCatalogError = "";
+    let sourceSchema = null;
+    let sourceSchemaState = "idle";
+    let sourceSchemaError = "";
+    const pageParameters = new URLSearchParams(window.location.search);
+    let sourceIdentity = {
+      sourceSystem: pageParameters.get("sourceSystem") || "",
+      eventType: pageParameters.get("eventType") || "",
+      aggregateType: pageParameters.get("aggregateType") || ""
+    };
+    let sourcePickerMode = "edit";
+    let sourcePickerParentPath = null;
+    const selectedSchemaPaths = new Set();
+
+    const $ = selector => document.querySelector(selector);
+    const mappingList = $("#mappingList");
+    const inspectorBody = $("#inspectorBody");
+    const jsonPreview = $("#jsonPreview");
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    async function loadEnrichmentCatalog() {
+      enrichmentCatalogState = "loading";
+      enrichmentCatalogError = "";
+      renderInspector();
+      try {
+        const response = await fetch(enrichmentApiUrl, {
+          headers: { Accept: "application/json" }
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json();
+        if (!Array.isArray(payload.enrichmentTypes)) throw new Error("Invalid response");
+        enrichmentCatalog = payload.enrichmentTypes;
+        enrichmentCatalogState = "loaded";
+      } catch (error) {
+        enrichmentCatalog = [];
+        enrichmentCatalogState = "error";
+        enrichmentCatalogError = error.message;
+      }
+      renderInspector();
+    }
+
+    function readSourceIdentityInputs() {
+      return {
+        sourceSystem: $("#sourceSystemInput").value.trim(),
+        eventType: $("#eventTypeInput").value.trim(),
+        aggregateType: $("#aggregateTypeInput").value.trim()
+      };
+    }
+
+    function updateSourceQueryStatus() {
+      const status = $("#sourceQueryStatus");
+      const loadButton = $("#loadSourceSchemaBtn");
+      const addButton = $("#addRootBtn");
+      if (!status || !loadButton || !addButton) return;
+      status.className = "source-query-status";
+      loadButton.disabled = sourceSchemaState === "loading";
+      addButton.disabled = sourceSchemaState !== "loaded";
+      if (sourceSchemaState === "loading") {
+        status.textContent = "در حال خواندن جدیدترین پیام منطبق…";
+      } else if (sourceSchemaState === "loaded") {
+        status.classList.add("success");
+        status.textContent = `${flattenSchemaFields(sourceSchema.fields).length} فیلد از جدیدترین پیام دریافت شد.`;
+      } else if (sourceSchemaState === "error") {
+        status.classList.add("error");
+        status.textContent = sourceSchemaError;
+      } else {
+        status.textContent = "برای دریافت فیلدهای مبدأ، هر سه مقدار را وارد کنید.";
+      }
+    }
+
+    async function loadSourceSchema() {
+      sourceIdentity = readSourceIdentityInputs();
+      if (Object.values(sourceIdentity).some(value => !value)) {
+        sourceSchemaState = "idle";
+        sourceSchemaError = "";
+        sourceSchema = null;
+        selectedSchemaPaths.clear();
+        updateSourceQueryStatus();
+        renderInspector();
+        renderSourceSchemaTree();
+        return;
+      }
+      sourceSchemaState = "loading";
+      sourceSchemaError = "";
+      sourceSchema = null;
+      selectedSchemaPaths.clear();
+      updateSourceQueryStatus();
+      renderInspector();
+      renderSourceSchemaTree();
+      const baseUrl = window.location.protocol === "file:"
+        ? "http://localhost:7096/digipay/api/gl/admin/mapping/source-schemas"
+        : "/digipay/api/gl/admin/mapping/source-schemas";
+      const query = new URLSearchParams(sourceIdentity);
+      try {
+        const response = await fetch(`${baseUrl}?${query}`, {
+          headers: { Accept: "application/json" }
+        });
+        if (response.status === 404) throw new Error("پیام منطبقی در صندوق ورودی پیدا نشد.");
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json();
+        if (!payload.schema?.fields) throw new Error("Invalid response");
+        sourceSchema = payload.schema;
+        sourceSchemaState = "loaded";
+        sourceObjectType = sourceSchema.type || sourceIdentity.aggregateType;
+      } catch (error) {
+        sourceSchemaState = "error";
+        sourceSchemaError = error.message === "Invalid response"
+          ? "پاسخ اسکیما از بک‌اند معتبر نیست."
+          : error.message;
+      }
+      updateSourceQueryStatus();
+      renderAll();
+      renderSourceSchemaTree();
+    }
+
+    function pathKey(path) {
+      return path.join(".");
+    }
+
+    function getMapping(path) {
+      let list = model.mappings;
+      let item = null;
+      path.forEach((index, level) => {
+        item = list[index];
+        if (level < path.length - 1) list = item?.items || [];
+      });
+      return item;
+    }
+
+    function getParentList(path) {
+      if (path.length === 1) return model.mappings;
+      return getMapping(path.slice(0, -1)).items;
+    }
+
+    function allMappings(list = model.mappings) {
+      return list.flatMap(item => [item, ...(item.items ? allMappings(item.items) : [])]);
+    }
+
+    function isValidPath(value) {
+      return /^(?:[A-Za-z_$][\w$]*|\['(?:[^'\\]|\\.)+'\])(?:\.[A-Za-z_$][\w$]*|\[(?:\d+)?\]|\['(?:[^'\\]|\\.)+'\])*$/
+        .test(value || "");
+    }
+
+    function validateMapping(mapping) {
+      const errors = [];
+      if (!isValidPath(mapping.source)) errors.push("مسیر مبدأ نامعتبر است");
+      if (!isValidPath(mapping.target)) errors.push("مسیر مقصد نامعتبر است");
+      if (mapping.type === "array" && !Array.isArray(mapping.items)) errors.push("آرایه باید زیرنگاشت داشته باشد");
+      return errors;
+    }
+
+    function validateModel() {
+      const errors = [];
+      allMappings().forEach(mapping => errors.push(...validateMapping(mapping)));
+      return errors;
+    }
+
+    function mappingBadges(mapping) {
+      const badges = [];
+      if (mapping.isRequired) badges.push('<span class="badge required">اجباری</span>');
+      if (mapping.type === "array") badges.push(`<span class="badge array">آرایه • ${(mapping.items || []).length} فیلد</span>`);
+      if (mapping.enrichType && mapping.enrichType !== "none") {
+        badges.push(`<span class="badge enrich">${escapeHtml(mapping.enrichType)} • ${(mapping.enrichFields || []).length}</span>`);
+      }
+      const errors = validateMapping(mapping);
+      if (errors.length) badges.push('<span class="badge error">نیازمند اصلاح</span>');
+      return badges.join("");
+    }
+
+    function renderMapping(mapping, path, depth = 0) {
+      const key = pathKey(path);
+      const isSelected = key === pathKey(selectedPath);
+      const isArray = mapping.type === "array";
+      const invalid = validateMapping(mapping).length > 0;
+      const enrichLabel = mapping.enrichType && mapping.enrichType !== "none" ? mapping.enrichType : "انتقال مستقیم";
+      const childHtml = isArray
+        ? `<div class="children">${(mapping.items || []).map((child, index) => renderMapping(child, [...path, index], depth + 1)).join("")}</div>`
+        : "";
+
+      return `
+        <div class="mapping-item ${isSelected ? "selected" : ""} ${invalid ? "invalid" : ""} ${collapsed.has(key) ? "collapsed" : ""}"
+             data-path="${key}" style="--depth:${depth}">
+          <div class="mapping-row" data-select="${key}">
+            ${isArray ? `<button class="collapse-btn" data-collapse="${key}" title="باز و بسته کردن">⌄</button>` : ""}
+            <div class="field-node source">
+              <div class="node-title">
+                <span class="path" title="${escapeHtml(mapping.source)}">${escapeHtml(mapping.source || "مسیر مبدأ")}</span>
+                <span class="node-dot"></span>
+              </div>
+              <div class="node-caption">از ${escapeHtml(sourceObjectType)}</div>
+              <div class="badge-row">${mappingBadges(mapping)}</div>
+            </div>
+            <div class="connector"><span class="connector-label" title="${escapeHtml(enrichLabel)}">${escapeHtml(enrichLabel)}</span></div>
+            <div class="field-node target">
+              <div class="node-title">
+                <span class="path" title="${escapeHtml(mapping.target)}">${escapeHtml(mapping.target || "مسیر مقصد")}</span>
+                <span class="node-dot"></span>
+              </div>
+              <div class="node-caption">به ${escapeHtml(targetObjectType)}</div>
+              <div class="badge-row">
+                ${(mapping.enrichFields || []).slice(0, 3).map(field => `<span class="badge enrich">${escapeHtml(field)}</span>`).join("")}
+                ${(mapping.enrichFields || []).length > 3 ? `<span class="badge enrich">+${mapping.enrichFields.length - 3}</span>` : ""}
+              </div>
+            </div>
+            <button class="btn icon ghost row-menu" data-delete="${key}" title="حذف">×</button>
+          </div>
+          ${childHtml}
+        </div>`;
+    }
+
+    function renderList() {
+      const total = allMappings().length;
+      $("#mappingCount").textContent = total;
+      if (!model.mappings.length) {
+        mappingList.innerHTML = `
+          <div class="empty-state">
+            <strong>هنوز نگاشتی تعریف نشده است</strong>
+            یک فیلد مبدأ را به فیلد مقصد متصل کنید.
+            <div class="empty-actions"><button class="btn primary" data-empty-add>افزودن اولین نگاشت</button></div>
+          </div>`;
+        return;
+      }
+      mappingList.innerHTML = model.mappings.map((mapping, index) => renderMapping(mapping, [index])).join("");
+    }
+
+    function renderEnrichmentOptions(mapping) {
+      const options = ['<option value="none">بدون غنی‌سازی</option>'];
+      enrichmentCatalog.forEach(type => {
+        options.push(
+          `<option value="${escapeHtml(type.code)}" ${mapping.enrichType === type.code ? "selected" : ""}>` +
+          `${escapeHtml(type.label)} — ${escapeHtml(type.code)}</option>`
+        );
+      });
+      const selectedIsMissing = mapping.enrichType !== "none"
+        && !enrichmentCatalog.some(type => type.code === mapping.enrichType);
+      if (selectedIsMissing) {
+        options.push(
+          `<option value="${escapeHtml(mapping.enrichType)}" selected disabled>` +
+          `${escapeHtml(mapping.enrichType)} — در کاتالوگ موجود نیست</option>`
+        );
+      }
+      return options.join("");
+    }
+
+    function renderCatalogStatus() {
+      if (enrichmentCatalogState === "loading") {
+        return '<div class="catalog-status">در حال دریافت فهرست از بک‌اند…</div>';
+      }
+      if (enrichmentCatalogState === "error") {
+        return `<div class="catalog-status error"><span>دریافت فهرست ناموفق بود</span>` +
+          `<button class="btn small" id="retryCatalogBtn">تلاش دوباره</button></div>`;
+      }
+      return `<div class="catalog-status success">` +
+        `<span>${enrichmentCatalog.length} نوع از بک‌اند دریافت شد</span>` +
+        `<button class="btn small ghost" id="retryCatalogBtn">به‌روزرسانی</button></div>`;
+    }
+
+    function renderEnrichmentFields(mapping) {
+      if (mapping.enrichType === "none") return "";
+      const selectedType = enrichmentCatalog.find(type => type.code === mapping.enrichType);
+      if (!selectedType) {
+        return '<p class="hint error-text">فیلدهای این نوع در کاتالوگ فعال بک‌اند موجود نیست.</p>';
+      }
+      if (!selectedType.fields?.length) {
+        return '<p class="hint">برای این نوع، فیلد قابل انتخابی تعریف نشده است.</p>';
+      }
+      return `<div class="check-list">${selectedType.fields.map(field => `
+        <label class="check-item">
+          <input type="checkbox" data-enrich-field="${escapeHtml(field.name)}"
+            ${(mapping.enrichFields || []).includes(field.name) ? "checked" : ""}>
+          <span>${escapeHtml(field.label)}</span>
+          <code>${escapeHtml(field.name)}</code>
+        </label>`).join("")}</div>`;
+    }
+
+    function flattenSchemaFields(fields, depth = 0) {
+      return (fields || []).flatMap(field => [
+        { field, depth },
+        ...flattenSchemaFields(field.children, depth + 1)
+      ]);
+    }
+
+    function pathWithoutRoot(path) {
+      if (path === "$") return "";
+      if (path?.startsWith("$.")) return path.slice(2);
+      if (path?.startsWith("$")) return path.slice(1);
+      return path || "";
+    }
+
+    function findSchemaField(path, fields = sourceSchema?.fields) {
+      return flattenSchemaFields(fields)
+        .find(item => pathWithoutRoot(item.field.path) === pathWithoutRoot(path))?.field;
+    }
+
+    function getSourceSchemaContext() {
+      const parentPath = sourcePickerMode === "add" ? sourcePickerParentPath :
+        selectedPath.length > 1 ? selectedPath.slice(0, -1) : null;
+      if (parentPath) {
+        const parentMapping = getMapping(parentPath);
+        const parentField = findSchemaField(parentMapping?.source);
+        if (parentField?.dataType === "ARRAY") {
+          return {
+            fields: parentField.children || [],
+            parentField,
+            label: `آیتم‌های آرایه ${parentField.label}`
+          };
+        }
+      }
+      return {
+        fields: sourceSchema?.fields || [],
+        parentField: null,
+        label: `ریشه آبجکت ${sourceObjectType}`
+      };
+    }
+
+    function sourcePathForMapping(field, parentField) {
+      if (!parentField) return pathWithoutRoot(field.path);
+      const itemRoot = `${parentField.path}[]`;
+      if (!field.path.startsWith(itemRoot)) return pathWithoutRoot(field.path);
+      return field.path.slice(itemRoot.length).replace(/^\./, "");
+    }
+
+    function collectCanonicalSourcePaths(mappings, excludedMapping, parentArrayPath = null) {
+      return mappings.flatMap(mapping => {
+        if (mapping === excludedMapping || !mapping.source) return [];
+        const separator = mapping.source.startsWith("[") ? "" : ".";
+        const canonicalPath = parentArrayPath
+          ? `${parentArrayPath}[]${separator}${mapping.source}`
+          : mapping.source;
+        return [
+          canonicalPath,
+          ...collectCanonicalSourcePaths(mapping.items || [], excludedMapping, canonicalPath)
+        ];
+      });
+    }
+
+    function getMappedSourcePathsExceptSelected(context) {
+      const selectedMapping = sourcePickerMode === "edit" ? getMapping(selectedPath) : null;
+      if (!context.parentField) {
+        return new Set(collectCanonicalSourcePaths(model.mappings, selectedMapping));
+      }
+      if (sourcePickerMode === "add") {
+        const parentMapping = getMapping(sourcePickerParentPath);
+        return new Set((parentMapping?.items || []).map(mapping => mapping.source).filter(Boolean));
+      }
+      if (!selectedMapping) return new Set();
+      return new Set(
+        getParentList(selectedPath)
+          .filter(mapping => mapping !== selectedMapping && mapping.source)
+          .map(mapping => mapping.source)
+      );
+    }
+
+    function updateSchemaSelectionActions() {
+      const actions = $("#schemaPickerActions");
+      const count = $("#schemaSelectionCount");
+      const confirmButton = $("#confirmSchemaSelectionBtn");
+      if (!actions || !count || !confirmButton) return;
+      actions.hidden = sourcePickerMode !== "add";
+      const selectedCount = selectedSchemaPaths.size;
+      count.textContent = selectedCount
+        ? `${selectedCount} فیلد انتخاب شده است.`
+        : "هیچ فیلدی انتخاب نشده است.";
+      confirmButton.disabled = selectedCount === 0;
+    }
+
+    function renderSourceSchemaTree() {
+      const tree = $("#sourceSchemaTree");
+      const contextElement = $("#sourceSchemaContext");
+      const typeElement = $("#sourceSchemaType");
+      if (!tree || !contextElement || !typeElement) return;
+      updateSchemaSelectionActions();
+      typeElement.textContent = sourceIdentity.aggregateType || sourceObjectType || "—";
+
+      if (sourceSchemaState === "idle") {
+        contextElement.textContent = "مشخصات رویداد مبدأ تکمیل نشده است";
+        tree.innerHTML = '<div class="schema-empty">ابتدا هر سه ورودی رویداد را وارد و اسکیما را دریافت کنید.</div>';
+        return;
+      }
+      if (sourceSchemaState === "loading") {
+        contextElement.textContent = "در حال دریافت اسکیمای مبدأ از بک‌اند";
+        tree.innerHTML = '<div class="schema-empty">در حال بارگذاری فیلدها…</div>';
+        return;
+      }
+      if (sourceSchemaState === "error") {
+        contextElement.textContent = `دریافت اسکیما ناموفق بود: ${sourceSchemaError}`;
+        tree.innerHTML = '<div class="schema-empty">اسکیمای مبدأ در دسترس نیست.</div>';
+        return;
+      }
+
+      const context = getSourceSchemaContext();
+      const query = ($("#sourceSchemaSearch")?.value || "").trim().toLowerCase();
+      const mappedPaths = getMappedSourcePathsExceptSelected(context);
+      const availableFields = flattenSchemaFields(context.fields).filter(({ field }) =>
+        !mappedPaths.has(sourcePathForMapping(field, context.parentField))
+      );
+      const fields = availableFields.filter(({ field }) => !query ||
+        [field.name, field.label, field.path, field.dataType]
+          .some(value => String(value).toLowerCase().includes(query))
+      );
+      contextElement.textContent = `محدوده انتخاب: ${context.label} • ${mappedPaths.size} فیلد نگاشت‌شده پنهان است`;
+      if (!fields.length) {
+        tree.innerHTML = `<div class="schema-empty">${
+          query ? "فیلد آزاد منطبق با این عبارت پیدا نشد." : "همه فیلدهای این محدوده نگاشت شده‌اند."
+        }</div>`;
+        return;
+      }
+      tree.innerHTML = fields.map(({ field, depth }) => `
+        <button type="button"
+          class="schema-field ${sourcePickerMode === "add" ? "multi" : ""}
+            ${selectedSchemaPaths.has(field.path) ? "selected" : ""}"
+          data-schema-field="${escapeHtml(field.path)}"
+          style="--depth:${depth}">
+          <span class="schema-select-mark">${selectedSchemaPaths.has(field.path) ? "✓" : ""}</span>
+          <span class="schema-field-main">
+            <span class="schema-field-title">
+              <strong>${escapeHtml(field.label)}</strong>
+              ${field.required ? '<span class="badge required">اجباری</span>' : ""}
+            </span>
+            <span class="schema-path">${escapeHtml(sourcePathForMapping(field, context.parentField))}</span>
+          </span>
+          <span class="schema-type">${escapeHtml(field.dataType)}</span>
+        </button>`).join("");
+    }
+
+    function openSourceSchemaPicker() {
+      sourcePickerMode = "edit";
+      sourcePickerParentPath = null;
+      selectedSchemaPaths.clear();
+      $("#sourceSchemaSearch").value = "";
+      renderSourceSchemaTree();
+      $("#sourceSchemaDialog").showModal();
+      requestAnimationFrame(() => $("#sourceSchemaSearch").focus());
+    }
+
+    function openSourceSchemaMultiPicker(parentPath = null) {
+      sourcePickerMode = "add";
+      sourcePickerParentPath = parentPath;
+      selectedSchemaPaths.clear();
+      $("#sourceSchemaSearch").value = "";
+      renderSourceSchemaTree();
+      $("#sourceSchemaDialog").showModal();
+      requestAnimationFrame(() => $("#sourceSchemaSearch").focus());
+    }
+
+    function selectSourceSchemaField(fieldPath) {
+      if (sourcePickerMode === "add") {
+        selectedSchemaPaths.has(fieldPath)
+          ? selectedSchemaPaths.delete(fieldPath)
+          : selectedSchemaPaths.add(fieldPath);
+        renderSourceSchemaTree();
+        return;
+      }
+      const mapping = getMapping(selectedPath);
+      if (!mapping) return;
+      const context = getSourceSchemaContext();
+      const field = flattenSchemaFields(context.fields)
+        .find(item => item.field.path === fieldPath)?.field;
+      if (!field) return;
+      mapping.source = sourcePathForMapping(field, context.parentField);
+      mapping.isRequired = field.required;
+      if (field.dataType === "ARRAY") {
+        mapping.type = "array";
+        mapping.items ||= [];
+      } else if (mapping.type === "array" && !(mapping.items || []).length) {
+        delete mapping.type;
+        delete mapping.items;
+      }
+      $("#sourceSchemaDialog").close();
+      renderAll();
+    }
+
+    function confirmSourceSchemaSelection() {
+      if (sourcePickerMode !== "add" || !selectedSchemaPaths.size) return;
+      const context = getSourceSchemaContext();
+      const selectedFields = flattenSchemaFields(context.fields)
+        .map(item => item.field)
+        .filter(field => selectedSchemaPaths.has(field.path));
+      let list = model.mappings;
+      if (sourcePickerParentPath) {
+        const parent = getMapping(sourcePickerParentPath);
+        parent.items ||= [];
+        list = parent.items;
+      }
+      selectedFields.forEach(field => {
+        const sourcePath = sourcePathForMapping(field, context.parentField);
+        const mapping = {
+          source: sourcePath,
+          target: sourcePath,
+          isRequired: field.required,
+          enrichType: "none"
+        };
+        if (field.dataType === "ARRAY") {
+          mapping.type = "array";
+          mapping.items = [];
+        }
+        list.push(mapping);
+      });
+      selectedPath = sourcePickerParentPath
+        ? [...sourcePickerParentPath, list.length - 1]
+        : [list.length - 1];
+      $("#sourceSchemaDialog").close();
+      showToast(`${selectedFields.length} نگاشت افزوده شد`);
+      sourcePickerMode = "edit";
+      sourcePickerParentPath = null;
+      selectedSchemaPaths.clear();
+      renderAll();
+    }
+
+    function renderInspector() {
+      const mapping = getMapping(selectedPath);
+      if (!mapping) {
+        $("#selectedIndex").textContent = "—";
+        inspectorBody.innerHTML = `
+          <div class="inspector-empty">
+            <div class="empty-icon">↔</div>
+            برای مشاهده و ویرایش جزئیات، یک نگاشت را انتخاب کنید.
+          </div>`;
+        return;
+      }
+
+      const errors = validateMapping(mapping);
+      $("#selectedIndex").textContent = selectedPath.map(index => index + 1).join(".");
+      inspectorBody.innerHTML = `
+        <div class="form-body">
+          <div class="form-group">
+            <label for="sourcePath">مسیر مبدأ <span class="${errors[0]?.includes("مبدأ") ? "error-text" : ""}">${errors[0]?.includes("مبدأ") ? "نامعتبر" : "مسیر نسبی"}</span></label>
+            <div class="source-picker-line">
+              <input class="input ltr ${!isValidPath(mapping.source) ? "invalid" : ""}" id="sourcePath"
+                value="${escapeHtml(mapping.source)}" readonly>
+              <button class="btn" id="openSourceSchemaBtn" type="button">انتخاب</button>
+            </div>
+            <p class="hint ${sourceSchemaState === "error" ? "error-text" : ""}">
+              ${sourceSchemaState === "idle" ? "ابتدا مشخصات رویداد مبدأ را تکمیل کنید." :
+                sourceSchemaState === "loading" ? "در حال دریافت اسکیمای مبدأ…" :
+                sourceSchemaState === "error" ? "اسکیما دریافت نشد؛ برای تلاش مجدد انتخاب را باز کنید." :
+                `اسکیمای ${escapeHtml(sourceSchema.type)} آماده انتخاب است.`}
+            </p>
+          </div>
+          <div class="form-group">
+            <label for="targetPath">مسیر مقصد <span class="${errors.some(e => e.includes("مقصد")) ? "error-text" : ""}">${errors.some(e => e.includes("مقصد")) ? "نامعتبر" : "مسیر نسبی"}</span></label>
+            <input class="input ltr ${!isValidPath(mapping.target) ? "invalid" : ""}" id="targetPath" value="${escapeHtml(mapping.target)}">
+            <p class="hint">نمونه: <span dir="ltr">voucher.transactionId</span></p>
+          </div>
+          <div class="form-group">
+            <label for="mappingType">نوع نگاشت</label>
+            <select class="select" id="mappingType">
+              <option value="field" ${mapping.type !== "array" ? "selected" : ""}>فیلد ساده</option>
+              <option value="array" ${mapping.type === "array" ? "selected" : ""}>آرایه</option>
+            </select>
+          </div>
+          <div class="switch-line">
+            <div>
+              <strong>فیلد اجباری</strong>
+              <p class="hint">نبود مقدار باعث خطای نگاشت شود.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="requiredToggle" ${mapping.isRequired ? "checked" : ""}>
+              <span></span>
+            </label>
+          </div>
+          <div class="form-group" style="margin-top:14px">
+            <label for="enrichType">نوع غنی‌سازی</label>
+            <select class="select" id="enrichType" ${enrichmentCatalogState === "loading" ? "disabled" : ""}>
+              ${renderEnrichmentOptions(mapping)}
+            </select>
+            ${renderCatalogStatus()}
+          </div>
+          <div class="form-group" id="enrichFieldsGroup" ${mapping.enrichType === "none" ? "hidden" : ""}>
+            <label for="enrichFields">فیلدهای غنی‌سازی</label>
+            ${renderEnrichmentFields(mapping)}
+          </div>
+          <div class="field-actions">
+            ${mapping.type === "array" ? '<button class="btn primary" id="addChildBtn">+ افزودن زیرنگاشت</button>' : ""}
+            <button class="btn danger" id="deleteSelectedBtn">حذف نگاشت</button>
+          </div>
+        </div>`;
+
+      bindInspectorEvents(mapping);
+    }
+
+    function bindInspectorEvents(mapping) {
+      const rerender = () => renderAll();
+      const refreshWhileTyping = input => {
+        input.classList.toggle("invalid", !isValidPath(input.value));
+        renderList();
+        renderPreview();
+      };
+      $("#sourcePath").addEventListener("click", openSourceSchemaPicker);
+      $("#openSourceSchemaBtn").addEventListener("click", openSourceSchemaPicker);
+      $("#targetPath").addEventListener("input", event => {
+        mapping.target = event.target.value.trim();
+        refreshWhileTyping(event.target);
+      });
+      $("#requiredToggle").addEventListener("change", event => { mapping.isRequired = event.target.checked; rerender(); });
+      $("#mappingType").addEventListener("change", event => {
+        if (event.target.value === "array") {
+          mapping.type = "array";
+          mapping.items ||= [];
+        } else {
+          delete mapping.type;
+          delete mapping.items;
+        }
+        rerender();
+      });
+      $("#enrichType").addEventListener("change", event => {
+        mapping.enrichType = event.target.value;
+        if (mapping.enrichType === "none") delete mapping.enrichFields;
+        else mapping.enrichFields = [];
+        rerender();
+      });
+      document.querySelectorAll("[data-enrich-field]").forEach(checkbox => {
+        checkbox.addEventListener("change", () => {
+          mapping.enrichFields = [...document.querySelectorAll("[data-enrich-field]:checked")]
+            .map(input => input.dataset.enrichField);
+          renderList();
+          renderPreview();
+        });
+      });
+      $("#retryCatalogBtn")?.addEventListener("click", loadEnrichmentCatalog);
+      $("#addChildBtn")?.addEventListener("click", () => addMapping(selectedPath));
+      $("#deleteSelectedBtn").addEventListener("click", () => deleteMapping(selectedPath));
+    }
+
+    function renderPreview() {
+      jsonPreview.textContent = JSON.stringify(model, null, 2);
+      $("#sourceType").textContent = sourceObjectType || "—";
+      $("#targetType").textContent = targetObjectType;
+      $("#versionText").textContent = model.version;
+      const errors = validateModel();
+      $("#statusDot").classList.toggle("invalid", errors.length > 0);
+      $("#statusText").textContent = errors.length ? `${errors.length} مورد نیازمند اصلاح` : "ساختار معتبر است";
+    }
+
+    function renderAll() {
+      renderList();
+      renderInspector();
+      renderPreview();
+    }
+
+    function addMapping(parentPath = null) {
+      if (sourceSchemaState !== "loaded") {
+        showToast("ابتدا اسکیمای مبدأ را دریافت کنید");
+        return;
+      }
+      openSourceSchemaMultiPicker(parentPath);
+    }
+
+    function deleteMapping(path) {
+      const mapping = getMapping(path);
+      if (!mapping) return;
+      if (!confirm(`نگاشت «${mapping.source}» حذف شود؟`)) return;
+      const list = getParentList(path);
+      list.splice(path.at(-1), 1);
+      if (list.length) {
+        selectedPath = [...path.slice(0, -1), Math.min(path.at(-1), list.length - 1)];
+      } else {
+        selectedPath = path.length > 1 ? path.slice(0, -1) : [];
+      }
+      renderAll();
+      showToast("نگاشت حذف شد");
+    }
+
+    function showToast(message) {
+      const toast = $("#toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    mappingList.addEventListener("click", event => {
+      const collapse = event.target.closest("[data-collapse]");
+      if (collapse) {
+        event.stopPropagation();
+        const key = collapse.dataset.collapse;
+        collapsed.has(key) ? collapsed.delete(key) : collapsed.add(key);
+        renderList();
+        return;
+      }
+      const deleteButton = event.target.closest("[data-delete]");
+      if (deleteButton) {
+        event.stopPropagation();
+        deleteMapping(deleteButton.dataset.delete.split(".").map(Number));
+        return;
+      }
+      if (event.target.closest("[data-empty-add]")) {
+        addMapping();
+        return;
+      }
+      const row = event.target.closest("[data-select]");
+      if (row) {
+        selectedPath = row.dataset.select.split(".").map(Number);
+        renderAll();
+      }
+    });
+
+    $("#addRootBtn").addEventListener("click", () => addMapping());
+    $("#loadSourceSchemaBtn").addEventListener("click", loadSourceSchema);
+    ["#sourceSystemInput", "#eventTypeInput", "#aggregateTypeInput"].forEach(selector => {
+      $(selector).addEventListener("input", () => {
+        sourceIdentity = readSourceIdentityInputs();
+        sourceSchema = null;
+        sourceSchemaState = "idle";
+        sourceSchemaError = "";
+        updateSourceQueryStatus();
+        renderInspector();
+        renderSourceSchemaTree();
+      });
+    });
+
+    const sourceSchemaDialog = $("#sourceSchemaDialog");
+    $("#closeSourceSchemaBtn").addEventListener("click", () => {
+      sourceSchemaDialog.close();
+      sourcePickerMode = "edit";
+      sourcePickerParentPath = null;
+      selectedSchemaPaths.clear();
+    });
+    $("#confirmSchemaSelectionBtn").addEventListener("click", confirmSourceSchemaSelection);
+    $("#sourceSchemaSearch").addEventListener("input", renderSourceSchemaTree);
+    $("#reloadSourceSchemaBtn").addEventListener("click", loadSourceSchema);
+    $("#sourceSchemaTree").addEventListener("click", event => {
+      const field = event.target.closest("[data-schema-field]");
+      if (field) selectSourceSchemaField(field.dataset.schemaField);
+    });
+
+    $("#copyBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(model, null, 2));
+        showToast("خروجی در کلیپ‌بورد کپی شد");
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(jsonPreview);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        showToast("متن انتخاب شد؛ آن را کپی کنید");
+      }
+    });
+
+    $("#downloadBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(model, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "transaction-to-voucher.mapping.json";
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast("فایل خروجی آماده شد");
+    });
+
+    $("#saveBtn").addEventListener("click", () => {
+      sourceIdentity = readSourceIdentityInputs();
+      localStorage.setItem("object-mapping-draft", JSON.stringify({
+        name: $("#mappingName").value,
+        model,
+        sourceIdentity
+      }));
+      showToast("پیش‌نویس در مرورگر ذخیره شد");
+    });
+
+    $("#resetBtn").addEventListener("click", () => {
+      if (!confirm("همه تغییرات بازنشانی شود؟")) return;
+      model = clone(sampleData);
+      sourceObjectType = "Transaction";
+      selectedPath = [2];
+      collapsed.clear();
+      $("#mappingName").value = "نگاشت تراکنش به سند حسابداری";
+      sourceIdentity = { sourceSystem: "", eventType: "", aggregateType: "" };
+      $("#sourceSystemInput").value = "";
+      $("#eventTypeInput").value = "";
+      $("#aggregateTypeInput").value = "";
+      sourceSchema = null;
+      sourceSchemaState = "idle";
+      sourceSchemaError = "";
+      localStorage.removeItem("object-mapping-draft");
+      renderAll();
+      updateSourceQueryStatus();
+      renderSourceSchemaTree();
+      showToast("نمونه اولیه بازیابی شد");
+    });
+
+    const draft = localStorage.getItem("object-mapping-draft");
+    if (draft) {
+      try {
+        const parsed = JSON.parse(draft);
+        if (parsed.model?.mappings) {
+          model = parsed.model;
+          $("#mappingName").value = parsed.name || $("#mappingName").value;
+          sourceIdentity = parsed.sourceIdentity || sourceIdentity;
+        }
+      } catch { localStorage.removeItem("object-mapping-draft"); }
+    }
+
+    sourceObjectType = sourceIdentity.aggregateType || model.source?.type || sourceObjectType;
+    allMappings().forEach(mapping => {
+      mapping.source = pathWithoutRoot(mapping.source);
+      mapping.target = pathWithoutRoot(mapping.target);
+    });
+    delete model.source;
+    delete model.target;
+    $("#sourceSystemInput").value = sourceIdentity.sourceSystem;
+    $("#eventTypeInput").value = sourceIdentity.eventType;
+    $("#aggregateTypeInput").value = sourceIdentity.aggregateType;
+    renderAll();
+    updateSourceQueryStatus();
+    loadEnrichmentCatalog();
+    loadSourceSchema();
+  </script>
+</body>
+</html>

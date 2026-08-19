@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مدیریت نگاشت تراکنش‌ها به GL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">OA</span>
+        <div>
+          <p class="brand-eyebrow">Operating Accounting</p>
+          <h1>مدیریت نگاشت تراکنش‌ها به GL</h1>
+        </div>
+      </div>
+      <p class="page-goal">
+        تعریف و مدیریت نگاشت فیلدهای تراکنش به فیلدهای GL برای هر ترکیب رویداد + نوع فعالیت، بدون نیاز به توسعه.
+      </p>
+    </header>
+
+    <section class="panel prerequisites-panel">
+      <h2>پیش‌نیازهای فاز اول (بدون Versioning کامل)</h2>
+      <ul>
+        <li>اگر Versioning سمت خودمان یا تیم‌های دیگر فعلاً هندل نشود، باید با همه تیم‌ها توافق شود که فیلدی از JSON تراکنش <strong>حذف نشود</strong>.</li>
+        <li>افزودن فیلد جدید مجاز است؛ برای فیلدهای آینده، قبل از لایو می‌توان فیلد را از قبل اعلام کرد تا در صورت مشاهده در JSON به لیست اضافه شود و <strong>اختیاری</strong> باشد.</li>
+        <li>با Export / Import می‌توان نگاشت دو تراکنش مشابه را بدون تعریف دوباره منتقل کرد.</li>
+      </ul>
+    </section>
+
+    <section class="panel filters-panel">
+      <div class="panel-head">
+        <h2>فیلترها</h2>
+        <button type="button" class="btn ghost" id="resetFilters">پاک کردن فیلترها</button>
+      </div>
+      <div class="filters-grid">
+        <label>
+          نام رویداد تراکنش
+          <input type="text" id="filterEvent" placeholder="مثلاً PaymentSucceeded" />
+        </label>
+        <label>
+          نوع فعالیت
+          <input type="text" id="filterActivity" placeholder="مثلاً Purchase" />
+        </label>
+        <label>
+          سیستم (تیم ارسال‌کننده)
+          <select id="filterSystem">
+            <option value="">همه</option>
+            <option value="Payment">Payment</option>
+            <option value="Settlement">Settlement</option>
+            <option value="Dispute">Dispute</option>
+            <option value="Wallet">Wallet</option>
+          </select>
+        </label>
+        <label>
+          وضعیت نگاشت
+          <select id="filterMappingStatus">
+            <option value="">همه</option>
+            <option value="defined">تعریف‌شده</option>
+            <option value="undefined">تعریف‌نشده</option>
+          </select>
+        </label>
+        <label>
+          وضعیت پردازش
+          <select id="filterProcessStatus">
+            <option value="">همه</option>
+            <option value="active">فعال</option>
+            <option value="stopped">متوقف</option>
+          </select>
+        </label>
+        <label>
+          روش پردازش
+          <select id="filterMethod">
+            <option value="">همه</option>
+            <option value="mapper">Mapper</option>
+            <option value="legacy">Legacy Handler</option>
+          </select>
+        </label>
+        <label>
+          رویداد مقصد در GL
+          <select id="filterGlEvent">
+            <option value="">همه</option>
+            <option value="GL_PAYMENT">GL_PAYMENT</option>
+            <option value="GL_REFUND">GL_REFUND</option>
+            <option value="GL_SETTLEMENT">GL_SETTLEMENT</option>
+            <option value="—">بدون رویداد</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>گرید نگاشت‌ها</h2>
+          <p class="muted">فقط ترکیب‌هایی که حداقل یک‌بار Event + Activity Type دریافت شده‌اند.</p>
+        </div>
+        <span class="badge info" id="rowCount">۰ ردیف</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="mappingTable">
+          <thead>
+            <tr>
+              <th>نام رویداد تراکنش</th>
+              <th>نوع فعالیت</th>
+              <th>سیستم</th>
+              <th>رویداد مقصد در GL</th>
+              <th>وضعیت نگاشت</th>
+              <th>وضعیت پردازش</th>
+              <th>روش پردازش</th>
+              <th>نسخه فعال</th>
+              <th>تاریخ ایجاد</th>
+              <th>آخرین تاریخ به‌روزرسانی</th>
+              <th>آخرین تغییر‌دهنده</th>
+              <th>عملیات</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden />
+    </section>
+
+    <section class="panel rules-panel">
+      <h2>قوانین وضعیت و پردازش</h2>
+      <div class="rules-grid">
+        <div>
+          <h3>وضعیت نگاشت</h3>
+          <ul>
+            <li>اولین مشاهده → تعریف‌نشده / متوقف</li>
+            <li>ذخیره معتبر اول → تعریف‌شده / متوقف</li>
+            <li>فعال‌سازی → تعریف‌شده / فعال (Mapper)</li>
+            <li>توقف → تعریف‌شده / متوقف (Legacy Handler)</li>
+          </ul>
+        </div>
+        <div>
+          <h3>قانون Legacy و Inbox</h3>
+          <ul>
+            <li>فقط نگاشت فعال از طریق Mapper پردازش می‌شود.</li>
+            <li>در غیر این صورت Handler قبلی استفاده می‌شود.</li>
+            <li>با فعال‌سازی، تراکنش‌های معلق Inbox واکشی و به سند GL تبدیل می‌شوند.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal: Define / Edit Mapping -->
+  <div class="modal-backdrop" id="mappingModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header class="modal-header">
+        <div>
+          <p class="brand-eyebrow" id="modalModeLabel">تعریف نگاشت</p>
+          <h2 id="modalTitle">نگاشت Event + Activity Type</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeModal" aria-label="بستن">✕</button>
+      </header>
+
+      <div class="modal-body">
+        <section class="modal-meta">
+          <label>
+            نام رویداد تراکنش
+            <input type="text" id="metaEvent" readonly />
+          </label>
+          <label>
+            نوع فعالیت
+            <input type="text" id="metaActivity" readonly />
+          </label>
+          <label>
+            سیستم
+            <input type="text" id="metaSystem" readonly />
+          </label>
+          <label>
+            وضعیت پردازش
+            <select id="metaProcessStatus">
+              <option value="stopped">متوقف</option>
+              <option value="active">فعال</option>
+            </select>
+          </label>
+          <label>
+            رویداد مقصد در GL <span class="required">*</span>
+            <select id="metaGlEvent">
+              <option value="">انتخاب کنید…</option>
+              <option value="GL_PAYMENT">GL_PAYMENT</option>
+              <option value="GL_REFUND">GL_REFUND</option>
+              <option value="GL_SETTLEMENT">GL_SETTLEMENT</option>
+              <option value="GL_CHARGEBACK">GL_CHARGEBACK</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="mapper-board">
+          <div class="mapper-col">
+            <div class="col-head">
+              <h3>۱. فیلدهای تراکنش</h3>
+              <p>آخرین JSON + فیلدهای اعلام‌شده برای آینده</p>
+            </div>
+            <div class="add-field-box">
+              <p class="add-field-title">افزودن فیلد به JSON تراکنش (برای آینده)</p>
+              <div class="add-field-row">
+                <input type="text" id="newFieldPath" placeholder="مثلاً metadata.campaignId" />
+                <select id="newFieldType">
+                  <option value="String">String</option>
+                  <option value="Integer">Integer</option>
+                  <option value="Boolean">Boolean</option>
+                  <option value="Number">Number</option>
+                </select>
+                <button type="button" class="btn secondary" id="addFutureField">افزودن فیلد</button>
+              </div>
+              <p class="muted tiny">اگر این فیلد بعداً در JSON دیده شد به لیست اضافه می‌شود و در نگاشت به‌صورت پیش‌فرض اختیاری است.</p>
+            </div>
+            <div class="tree" id="sourceTree"></div>
+          </div>
+
+          <div class="mapper-col">
+            <div class="col-head">
+              <h3>۲. فیلدهای مورد استفاده</h3>
+              <p>ترتیب این لیست در خروجی GL اعمال می‌شود</p>
+            </div>
+            <div class="used-list" id="usedFields"></div>
+          </div>
+
+          <div class="mapper-col">
+            <div class="col-head">
+              <h3>۳. تنظیمات مقصد در GL</h3>
+              <p>هر ردیف متصل به ستون دوم — اجباری/اختیاری قابل تنظیم است</p>
+            </div>
+            <div class="target-list" id="targetFields"></div>
+          </div>
+        </section>
+
+        <section class="preview-panel">
+          <div class="col-head">
+            <h3>۴. آزمایش و پیش‌نمایش نگاشت</h3>
+            <p>صرفاً پیش‌نمایش است؛ سند واقعی در GL ثبت نمی‌شود.</p>
+          </div>
+          <div class="preview-controls">
+            <label>
+              کد رهگیری تراکنش
+              <input type="text" id="trackingCode" placeholder="مثلاً TRX-1403-88421" value="TRX-1403-88421" />
+            </label>
+            <button type="button" class="btn secondary" id="runPreview">اجرای آزمایش</button>
+          </div>
+          <pre class="preview-output" id="previewOutput">خروجی نمونه GL پس از اجرای آزمایش اینجا نمایش داده می‌شود.</pre>
+        </section>
+      </div>
+
+      <footer class="modal-footer">
+        <p class="validation-hint" id="validationHint"></p>
+        <div class="footer-actions">
+          <button type="button" class="btn ghost" id="cancelModal">انصراف</button>
+          <button type="button" class="btn primary" id="confirmMapping">تأیید اطلاعات</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Modal: Versions -->
+  <div class="modal-backdrop" id="versionsModal" hidden>
+    <div class="modal modal-md" role="dialog" aria-modal="true">
+      <header class="modal-header">
+        <div>
+          <p class="brand-eyebrow">نسخه‌ها</p>
+          <h2 id="versionsTitle">تاریخچه نسخه‌های نگاشت</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeVersions" aria-label="بستن">✕</button>
+      </header>
+      <div class="modal-body">
+        <table class="data-table compact" id="versionsTable">
+          <thead>
+            <tr>
+              <th>نسخه</th>
+              <th>وضعیت</th>
+              <th>تاریخ</th>
+              <th>تغییر‌دهنده</th>
+              <th>رویداد GL</th>
+              <th>عملیات</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p class="muted note">فاز اول: توافق عدم حذف فیلدها بین تیم‌ها؛ نسخه‌بندی کامل بعداً قابل توسعه است.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Version detail (read-only mapper) -->
+  <div class="modal-backdrop" id="versionDetailModal" hidden>
+    <div class="modal modal-md" role="dialog" aria-modal="true">
+      <header class="modal-header">
+        <div>
+          <p class="brand-eyebrow">مشاهده جزئیات نسخه</p>
+          <h2 id="versionDetailTitle">مپر نسخه</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeVersionDetail" aria-label="بستن">✕</button>
+      </header>
+      <div class="modal-body">
+        <div class="version-meta" id="versionMeta"></div>
+        <div class="table-wrap">
+          <table class="data-table compact" id="versionDetailTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>فیلد مبدأ (JSON)</th>
+                <th>نوع اطلاعات</th>
+                <th>فیلد مقصد GL</th>
+                <th>اجباری / اختیاری</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <footer class="modal-footer">
+        <div class="footer-actions">
+          <button type="button" class="btn ghost" id="closeVersionDetailBtn">بستن</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
