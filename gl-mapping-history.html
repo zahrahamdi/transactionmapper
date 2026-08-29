@@ -147,9 +147,20 @@
   .scope-chip a { color: inherit; }
 
   .table-wrap { overflow-x: auto; }
-  table { width: 100%; min-width: 920px; border-collapse: collapse; }
-  th, td { padding: 11px 14px; text-align: right; vertical-align: middle; }
-  th {
+  .history-table {
+    width: 100%;
+    min-width: 860px;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+  .history-table th,
+  .history-table td {
+    padding: 11px 14px;
+    vertical-align: middle;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .history-table th {
     position: sticky;
     top: 0;
     color: var(--muted);
@@ -159,35 +170,16 @@
     font-weight: 700;
     white-space: nowrap;
   }
-  td { border-bottom: 1px solid #eaeff6; font-size: 12px; }
-  tbody tr:hover { background: #f8fbff; }
-  .cell-strong { display: block; font: 700 12px/1.7 Consolas, monospace; direction: ltr; text-align: left; }
+  .history-table td { border-bottom: 1px solid #eaeff6; font-size: 12px; }
+  .history-table tbody tr:hover { background: #f8fbff; }
+  .history-table .col-ltr { direction: ltr; text-align: left; }
+  .history-table .col-rtl { text-align: right; }
+  .history-table .col-action { text-align: center; white-space: nowrap; }
+  .cell-strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 12px/1.7 Consolas, monospace; }
+  .cell-mono { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: Consolas, monospace; font-size: 12px; }
 
   .empty { padding: 60px 20px; color: var(--muted); text-align: center; }
   .empty strong { display: block; margin-bottom: 6px; color: var(--ink); font-size: 15px; }
-
-  dialog {
-    width: min(860px, calc(100vw - 28px));
-    padding: 0;
-    border: 0;
-    border-radius: 16px;
-    box-shadow: 0 28px 70px rgba(15,23,42,.28);
-  }
-  dialog::backdrop { background: rgba(15,23,42,.45); }
-  .dialog-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 14px 18px;
-    border-bottom: 1px solid var(--line);
-  }
-  .dialog-head h3 { font-size: 14px; }
-  .dialog-head .sub { color: var(--muted); font-size: 11px; }
-  .dialog-body { max-height: min(70vh, 600px); overflow: auto; }
-  .mini-table { width: 100%; border-collapse: collapse; }
-  .mini-table th, .mini-table td { padding: 10px 14px; font-size: 12px; border-bottom: 1px solid #eef2f7; text-align: right; }
-  .mini-table th { position: sticky; top: 0; background: var(--surface-soft); color: var(--muted); font-size: 11px; }
 
   @media (max-width: 900px) {
     .filters { grid-template-columns: 1fr 1fr; }
@@ -235,17 +227,6 @@
   </section>
 </main>
 
-<dialog id="mappingViewDialog">
-  <div class="dialog-head">
-    <div>
-      <h3>نگاشت انجام‌شده</h3>
-      <span class="sub" id="mappingViewSubtitle"></span>
-    </div>
-    <button class="icon-btn" id="mappingViewCloseBtn" aria-label="بستن">×</button>
-  </div>
-  <div class="dialog-body" id="mappingViewBody"></div>
-</dialog>
-
 <script src="gl-mapping-data.js"></script>
 <script>
 const $ = sel => document.querySelector(sel);
@@ -270,7 +251,6 @@ const changes = GL_RECORDS
     date: entry.date,
     by: entry.by,
     glEvent: entry.glEvent,
-    note: entry.note || "",
     rows: entry.rows
   })))
   .sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -310,28 +290,34 @@ function renderTable() {
 
   $("#tableHost").innerHTML = `
     <div class="table-wrap">
-      <table>
+      <table class="history-table">
+        <colgroup>
+          <col style="width:18%">
+          <col style="width:16%">
+          <col style="width:14%">
+          <col style="width:18%">
+          <col style="width:16%">
+          <col style="width:18%">
+        </colgroup>
         <thead>
           <tr>
-            <th>رویداد تراکنش</th>
-            <th>نوع فعالیت</th>
-            <th>سیستم</th>
-            <th>تاریخ تغییر</th>
-            <th>تغییر‌دهنده</th>
-            <th>شرح تغییر</th>
-            <th>نگاشت</th>
+            <th class="col-ltr">رویداد تراکنش</th>
+            <th class="col-ltr">نوع فعالیت</th>
+            <th class="col-rtl">سیستم</th>
+            <th class="col-ltr">تاریخ تغییر</th>
+            <th class="col-ltr">تغییر‌دهنده</th>
+            <th class="col-action">نگاشت</th>
           </tr>
         </thead>
         <tbody>
           ${list.map(change => `
             <tr>
-              <td><span class="cell-strong">${esc(change.eventName)}</span></td>
-              <td><span class="cell-strong">${esc(change.activityType)}</span></td>
-              <td>${esc(change.system)}</td>
-              <td>${esc(change.date)}</td>
-              <td class="mono">${esc(change.by)}</td>
-              <td>${esc(change.note || "—")}</td>
-              <td>
+              <td class="col-ltr"><span class="cell-strong">${esc(change.eventName)}</span></td>
+              <td class="col-ltr"><span class="cell-strong">${esc(change.activityType)}</span></td>
+              <td class="col-rtl">${esc(change.system)}</td>
+              <td class="col-ltr"><span class="cell-mono">${esc(change.date)}</span></td>
+              <td class="col-ltr"><span class="cell-mono">${esc(change.by)}</span></td>
+              <td class="col-action">
                 <button class="btn small" data-view="${esc(change.recordId)}" data-version="${change.version}">مشاهده نگاشت</button>
               </td>
             </tr>`).join("")}
@@ -340,45 +326,36 @@ function renderTable() {
     </div>`;
 }
 
-function flattenRows(rows, depth = 0) {
-  return (rows || []).flatMap(row => [{ row, depth }, ...flattenRows(row.items, depth + 1)]);
-}
-
 function openMappingView(recordId, version) {
   const change = changes.find(item => item.recordId === recordId && item.version === Number(version));
   if (!change) return;
 
-  $("#mappingViewSubtitle").textContent =
-    `${change.eventName} · ${change.activityType} · ${change.date} · ${change.by} · ${change.glEvent}`;
+  const payload = {
+    format: "oa-gl-mapper-v2",
+    eventName: change.eventName,
+    activityType: change.activityType,
+    system: change.system,
+    glEvent: change.glEvent || "",
+    date: change.date,
+    by: change.by,
+    version: change.version,
+    rows: change.rows || [],
+    returnTo: focusedId
+      ? `gl-mapping-history.html?id=${encodeURIComponent(focusedId)}`
+      : "gl-mapping-history.html"
+  };
 
-  $("#mappingViewBody").innerHTML = `
-    <table class="mini-table">
-      <thead>
-        <tr>
-          <th style="width:36px">#</th>
-          <th>فیلد مبدأ</th>
-          <th>منبع اطلاعات تکمیلی</th>
-          <th>فیلدهای دریافتی</th>
-          <th>عنوان فیلد در GL</th>
-          <th>الزام</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${flattenRows(change.rows).map(({ row, depth }, index) => `
-          <tr>
-            <td>${fa(index + 1)}</td>
-            <td style="padding-right:${14 + depth * 18}px">
-              <span class="cell-strong">${depth ? "└ " : ""}${esc(row.source)}${(row.items || []).length ? "[]" : ""}</span>
-            </td>
-            <td class="mono">${row.enrichType && row.enrichType !== "none" ? esc(row.enrichType) : "—"}</td>
-            <td class="mono">${(row.enrichFields || []).length ? esc(row.enrichFields.join(", ")) : "—"}</td>
-            <td><span class="cell-strong">${esc(row.target)}</span></td>
-            <td>${row.required ? "اجباری" : "اختیاری"}</td>
-          </tr>`).join("")}
-      </tbody>
-    </table>`;
+  localStorage.setItem("gl-mapper-view", JSON.stringify(payload));
 
-  $("#mappingViewDialog").showModal();
+  const params = new URLSearchParams({
+    view: "1",
+    id: change.recordId,
+    event: change.eventName,
+    activity: change.activityType,
+    system: change.system,
+    glEvent: change.glEvent || ""
+  });
+  location.href = `gl-mapping-editor.html?${params}`;
 }
 
 document.addEventListener("click", event => {
@@ -398,7 +375,6 @@ $("#clearFiltersBtn").addEventListener("click", () => {
   $("#byFilter").value = "";
   renderTable();
 });
-$("#mappingViewCloseBtn").addEventListener("click", () => $("#mappingViewDialog").close());
 
 function fillFilters() {
   const options = (values) => `<option value="">همه</option>` +

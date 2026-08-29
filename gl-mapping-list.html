@@ -290,7 +290,6 @@
   </section>
 </main>
 
-<input type="file" id="importFileInput" accept="application/json,.json" hidden>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="gl-mapping-data.js"></script>
@@ -432,9 +431,7 @@ function openMenu(id, button) {
   menu.className = "row-menu";
   menu.innerHTML = `
     <button data-act="edit" data-id="${esc(record.id)}">${isUndefined ? "تعریف نگاشت" : "ویرایش نگاشت"}</button>
-    <a class="${record.history.length ? "" : "disabled"}" href="gl-mapping-history.html?id=${encodeURIComponent(record.id)}">تاریخچه تغییرات</a>
-    <button data-act="export" data-id="${esc(record.id)}" ${isUndefined ? "disabled" : ""}>Export</button>
-    <button data-act="import" data-id="${esc(record.id)}">Import</button>`;
+    <a class="${record.history.length ? "" : "disabled"}" href="gl-mapping-history.html?id=${encodeURIComponent(record.id)}">تاریخچه تغییرات</a>`;
   document.body.appendChild(menu);
 
   const rect = button.getBoundingClientRect();
@@ -447,7 +444,7 @@ function openMenu(id, button) {
   menu.style.left = `${left}px`;
 }
 
-function goToEditor(record, options = {}) {
+function goToEditor(record) {
   const params = new URLSearchParams({
     id: record.id,
     event: record.eventName,
@@ -455,60 +452,7 @@ function goToEditor(record, options = {}) {
     system: record.system,
     glEvent: record.glEvent || ""
   });
-  if (options.imported) params.set("imported", "1");
   location.href = `gl-mapping-editor.html?${params}`;
-}
-
-function exportRecord(record) {
-  const current = record.history[0];
-  const payload = {
-    format: "oa-gl-mapper-v2",
-    exportedAt: stamp(),
-    eventName: record.eventName,
-    activityType: record.activityType,
-    system: record.system,
-    glEvent: record.glEvent,
-    rows: current?.rows || []
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `gl-mapper-${record.eventName}-${record.activityType}.json`;
-  link.click();
-  URL.revokeObjectURL(url);
-  showToast("فایل Export آماده شد.");
-}
-
-let importTargetId = null;
-
-function startImport(id) {
-  importTargetId = id;
-  $("#importFileInput").value = "";
-  $("#importFileInput").click();
-}
-
-async function handleImportFile(file) {
-  try {
-    const payload = JSON.parse(await file.text());
-    if (!Array.isArray(payload.rows) || !payload.rows.length) {
-      showToast("فایل Import معتبر نیست؛ فهرست قواعد خالی است.");
-      return;
-    }
-    const record = importTargetId
-      ? records.find(item => item.id === importTargetId)
-      : records.find(item => item.eventName === payload.eventName && item.activityType === payload.activityType);
-    if (!record) {
-      showToast("ردیف مقصد برای Import پیدا نشد.");
-      return;
-    }
-    localStorage.setItem("gl-mapper-import", JSON.stringify(payload));
-    goToEditor(record, { imported: true });
-  } catch {
-    showToast("خواندن فایل Import ناموفق بود.");
-  } finally {
-    importTargetId = null;
-  }
 }
 
 /* ============================================================
@@ -526,11 +470,7 @@ document.addEventListener("click", event => {
   if (trigger) {
     const record = records.find(item => item.id === trigger.dataset.id);
     closeMenu();
-    switch (trigger.dataset.act) {
-      case "edit": if (record) goToEditor(record); break;
-      case "export": if (record) exportRecord(record); break;
-      case "import": startImport(trigger.dataset.id); break;
-    }
+    if (trigger.dataset.act === "edit" && record) goToEditor(record);
     return;
   }
 
@@ -551,11 +491,6 @@ $("#clearFiltersBtn").addEventListener("click", () => {
   Object.assign(state, { eventName: "", activityType: "", system: "", mappingStatus: "", processStatus: "", glEvent: "" });
   ["#eventFilter", "#activityFilter", "#systemFilter", "#mappingStatusFilter", "#processStatusFilter", "#glEventFilter"].forEach(sel => { $(sel).value = ""; });
   renderTable();
-});
-
-$("#importFileInput").addEventListener("change", event => {
-  const file = event.target.files?.[0];
-  if (file) handleImportFile(file);
 });
 
 function fillFilters() {

@@ -475,6 +475,7 @@
     backdrop-filter: blur(12px);
     box-shadow: 0 -4px 24px rgba(19,32,56,.08);
   }
+  .action-bar .spacer { flex: 1; }
 
   .toast {
     position: fixed;
@@ -492,6 +493,65 @@
     transition: .2s ease;
   }
   .toast.show { transform: translate(50%, 0); opacity: 1; }
+
+  /* ---------- view-only (history snapshot) ---------- */
+  body.view-mode .future,
+  body.view-mode .pal-all,
+  body.view-mode .pal-del,
+  body.view-mode .mrow-actions,
+  body.view-mode #exportBtn,
+  body.view-mode #importBtn,
+  body.view-mode #confirmBtn,
+  body.view-mode .pal-item input[type="checkbox"],
+  body.view-mode .enrich-list input[type="checkbox"] { display: none !important; }
+  body.view-mode .pal-item {
+    cursor: default;
+    pointer-events: none;
+    grid-template-columns: 22px minmax(0, 1fr) auto 28px;
+  }
+  body.view-mode .pal-state {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--brand);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  body.view-mode .pal-state.on,
+  body.view-mode .pal-state.checked,
+  body.view-mode .pal-state.partial {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+  }
+  body.view-mode .pal-state.partial::after { content: "−"; color: var(--brand); }
+  body.view-mode .pal-state.on::after,
+  body.view-mode .pal-state.checked::after { content: "✓"; }
+  body.view-mode .mrow-head { cursor: pointer; pointer-events: auto; }
+  body.view-mode .drawer-body input,
+  body.view-mode .drawer-body select,
+  body.view-mode .drawer-body .segmented button { pointer-events: none; }
+  body.view-mode .view-value {
+    min-height: 36px;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface-soft);
+    color: var(--ink-soft);
+  }
+  body.view-mode .view-readonly {
+    pointer-events: none;
+    opacity: .92;
+  }
+  body.view-mode .banner-view {
+    border-color: #c7d2e3;
+    background: #eef3fb;
+    color: #3b4a63;
+  }
 
   @media (max-width: 1320px) {
     body.drawer-open main { padding-left: 22px; }
@@ -526,8 +586,12 @@
     <strong>این نگاشت از فایل Import بارگذاری شده است.</strong>
     <span>تا زمان تأیید، چیزی ذخیره نمی‌شود.</span>
   </div>
+  <div class="banner banner-view" id="viewBanner" hidden>
+    <strong>مشاهدهٔ فقط‌خواندنی از تاریخچه تغییرات.</strong>
+    <span id="viewBannerMeta">هیچ بخشی از صفحه قابل ویرایش نیست.</span>
+  </div>
 
-  <section class="context-bar">
+  <section class="context-bar view-readonly" id="contextBar">
     <label class="field">
       <span>نام رویداد تراکنش</span>
       <input class="input mono" id="ctxEvent" readonly>
@@ -621,9 +685,13 @@
 </aside>
 
 <footer class="action-bar">
+  <button class="btn ghost" id="exportBtn">Export</button>
+  <button class="btn ghost" id="importBtn">Import</button>
   <button class="btn ghost" id="cancelBtn">انصراف</button>
   <button class="btn primary" id="confirmBtn">تأیید اطلاعات</button>
 </footer>
+
+<input type="file" id="importFileInput" accept="application/json,.json" hidden>
 
 <div class="toast" id="toast" role="status"></div>
 
@@ -737,8 +805,11 @@ const context = {
   system: params.get("system") || "Payment",
   glEvent: params.get("glEvent") || "",
   processStatus: "stopped",
-  isImported: params.get("imported") === "1"
+  isImported: params.get("imported") === "1",
+  isViewMode: params.get("view") === "1"
 };
+
+let viewMeta = { returnTo: "gl-mapping-history.html", date: "", by: "" };
 
 let rows = [];
 let selectedRowId = null;
@@ -1100,6 +1171,7 @@ function fieldCheckState(field) {
 }
 
 function toggleField(path, checked) {
+  if (context.isViewMode) return;
   if (checked) addField(path);
   else removeField(path);
   syncDrawer();
@@ -1130,11 +1202,13 @@ function renderPalette() {
     const checkState = fieldCheckState(field);
     const state = checkState === "on" ? "checked" : checkState === "partial" ? "partial" : "";
 
-    const control = `<input type="checkbox" ${checkState === "on" ? "checked" : ""}
+    const control = context.isViewMode
+      ? `<span class="pal-state ${state}" aria-hidden="true"></span>`
+      : `<input type="checkbox" ${checkState === "on" ? "checked" : ""}
            ${checkState === "partial" ? 'data-partial="1"' : ""} data-pal-check="${esc(field.path)}">`;
 
     const note = field.anticipated ? "فیلد جدید" : "";
-    const removeBtn = field.anticipated
+    const removeBtn = !context.isViewMode && field.anticipated
       ? `<button class="pal-del" type="button" data-remove-schema="${esc(field.path)}" title="حذف فیلد جدید">×</button>`
       : `<span></span>`;
 
@@ -1164,7 +1238,7 @@ function targetPreview(row) {
 }
 
 function renderCanvas() {
-  const errors = modelErrors();
+  const errors = context.isViewMode ? [] : modelErrors();
   const errorsByRow = new Map();
   errors.forEach(error => {
     if (!error.id) return;
@@ -1205,9 +1279,10 @@ function renderRow(row, index, siblings, errorsByRow) {
           <span class="node-type">GL</span>
         </span>
         <span class="mrow-actions">
+          ${context.isViewMode ? "" : `
           <button class="icon-btn" data-move="up" data-id="${row.id}" ${index === 0 ? "disabled" : ""} title="بالا">↑</button>
           <button class="icon-btn" data-move="down" data-id="${row.id}" ${index === siblings.length - 1 ? "disabled" : ""} title="پایین">↓</button>
-          <button class="icon-btn" data-delete="${row.id}" title="حذف">×</button>
+          <button class="icon-btn" data-delete="${row.id}" title="حذف">×</button>`}
         </span>
       </div>
       <div class="chips">${chips}</div>
@@ -1245,32 +1320,56 @@ function renderDrawer() {
   if (!row) { closeDrawer(); return; }
 
   const siblings = findParentList(row.id) || [];
-  const errors = rowErrors(row, siblings);
+  const errors = context.isViewMode ? [] : rowErrors(row, siblings);
   const isContainer = isContainerRow(row);
   const enrichment = enrichmentOf(row.enrichType);
   const allEnrichChecked = enrichment.fields.length > 0 && row.enrichFields.length === enrichment.fields.length;
   const someEnrichChecked = row.enrichFields.length > 0;
+  const ro = context.isViewMode ? "disabled" : "";
 
   $("#drawerSource").textContent = row.schemaPath || row.source;
 
+  if (context.isViewMode) {
+    $("#drawerBody").innerHTML = `
+      <div class="field">
+        <span>عنوان فیلد در GL</span>
+        <div class="view-value mono">${esc(row.target)}</div>
+      </div>
+      <div class="field">
+        <span>الزام فیلد</span>
+        <div class="view-value">${row.required ? "اجباری" : "اختیاری"}</div>
+      </div>
+      ${isContainer ? "" : `
+      <div class="field">
+        <span>منبع اطلاعات تکمیلی</span>
+        <div class="view-value mono">${esc(enrichment.label)}</div>
+      </div>
+      ${row.enrichType !== "none" ? `
+      <div class="field">
+        <span>فیلدهای دریافتی از ${esc(enrichment.label)}</span>
+        <div class="view-value mono">${row.enrichFields.length ? esc(row.enrichFields.join(", ")) : "—"}</div>
+      </div>` : ""}`}`;
+    return;
+  }
+
   $("#drawerBody").innerHTML = `
     <label class="field">
-      <span>عنوان فیلد در GL <b class="req">*</b></span>
-      <input class="input mono ${errors.some(m => m.includes("مقصد")) ? "invalid" : ""}" id="drawerTarget" value="${esc(row.target)}">
+      <span>عنوان فیلد در GL ${context.isViewMode ? "" : `<b class="req">*</b>`}</span>
+      <input class="input mono ${errors.some(m => m.includes("مقصد")) ? "invalid" : ""}" id="drawerTarget" value="${esc(row.target)}" ${ro}>
     </label>
 
     <div class="field">
       <span>الزام فیلد</span>
       <div class="segmented">
-        <button data-required="true" class="${row.required ? "on" : ""}">اجباری</button>
-        <button data-required="false" class="${!row.required ? "on" : ""}">اختیاری</button>
+        <button data-required="true" class="${row.required ? "on" : ""}" ${ro}>اجباری</button>
+        <button data-required="false" class="${!row.required ? "on" : ""}" ${ro}>اختیاری</button>
       </div>
     </div>
 
     ${isContainer ? "" : `
     <label class="field">
       <span>منبع اطلاعات تکمیلی</span>
-      <select class="select mono" id="drawerEnrich">
+      <select class="select mono" id="drawerEnrich" ${ro}>
         ${ENRICHMENTS.map(item => `
           <option value="${item.code}" ${row.enrichType === item.code ? "selected" : ""}>${esc(item.label)}</option>`).join("")}
       </select>
@@ -1281,12 +1380,12 @@ function renderDrawer() {
         <span>فیلدهای دریافتی از ${esc(enrichment.label)}</span>
         <div class="enrich-list">
           <label class="enrich-list-head">
-            <input type="checkbox" data-enrich-all ${allEnrichChecked ? "checked" : ""}>
+            <input type="checkbox" data-enrich-all ${allEnrichChecked ? "checked" : ""} ${ro}>
             <span>انتخاب همه</span>
           </label>
           ${enrichment.fields.map(name => `
             <label class="erow ${row.enrichFields.includes(name) ? "on" : ""}">
-              <input type="checkbox" data-enrich-field value="${esc(name)}" ${row.enrichFields.includes(name) ? "checked" : ""}>
+              <input type="checkbox" data-enrich-field value="${esc(name)}" ${row.enrichFields.includes(name) ? "checked" : ""} ${ro}>
               <b>${esc(name)}</b>
             </label>`).join("")}
         </div>
@@ -1297,11 +1396,13 @@ function renderDrawer() {
   const enrichAll = $("#drawerBody").querySelector("[data-enrich-all]");
   if (enrichAll) enrichAll.indeterminate = !allEnrichChecked && someEnrichChecked;
 
-  $("#drawerTarget").addEventListener("input", event => {
-    row.target = event.target.value;
-    const node = document.querySelector(`.mrow[data-row="${row.id}"] > .mrow-head .node.target .node-path`);
-    if (node) node.textContent = targetPreview(row);
-  });
+  if (!context.isViewMode) {
+    $("#drawerTarget").addEventListener("input", event => {
+      row.target = event.target.value;
+      const node = document.querySelector(`.mrow[data-row="${row.id}"] > .mrow-head .node.target .node-path`);
+      if (node) node.textContent = targetPreview(row);
+    });
+  }
 }
 
 /* ============================================================
@@ -1360,6 +1461,15 @@ function runPreview() {
    رویدادها
    ============================================================ */
 $("#canvasList").addEventListener("click", event => {
+  if (context.isViewMode) {
+    const head = event.target.closest("[data-select]");
+    if (head) {
+      if (selectedRowId === head.dataset.select) closeDrawer();
+      else openDrawer(head.dataset.select);
+    }
+    return;
+  }
+
   const moveButton = event.target.closest("[data-move]");
   if (moveButton) { event.stopPropagation(); moveRow(moveButton.dataset.id, moveButton.dataset.move); return; }
 
@@ -1374,6 +1484,7 @@ $("#canvasList").addEventListener("click", event => {
 });
 
 $("#drawerBody").addEventListener("click", event => {
+  if (context.isViewMode) return;
   const row = findRow(selectedRowId);
   if (!row) return;
 
@@ -1387,6 +1498,7 @@ $("#drawerBody").addEventListener("click", event => {
 });
 
 $("#drawerBody").addEventListener("change", event => {
+  if (context.isViewMode) return;
   const row = findRow(selectedRowId);
   if (!row) return;
 
@@ -1414,6 +1526,7 @@ $("#drawerBody").addEventListener("change", event => {
 $("#drawerCloseBtn").addEventListener("click", closeDrawer);
 
 $("#paletteList").addEventListener("click", event => {
+  if (context.isViewMode) return;
   const removeBtn = event.target.closest("[data-remove-schema]");
   if (removeBtn) {
     event.preventDefault();
@@ -1428,11 +1541,13 @@ $("#paletteList").addEventListener("click", event => {
 });
 
 $("#paletteList").addEventListener("change", event => {
+  if (context.isViewMode) return;
   const box = event.target.closest("[data-pal-check]");
   if (box) toggleField(box.dataset.palCheck, box.checked);
 });
 
 $("#palAll").addEventListener("change", event => {
+  if (context.isViewMode) return;
   visibleSelectable().forEach(field => {
     if (event.target.checked) addField(field.path);
     else removeField(field.path);
@@ -1447,6 +1562,7 @@ $("#paletteSearch").addEventListener("input", event => {
 });
 
 $("#addFutureBtn").addEventListener("click", () => {
+  if (context.isViewMode) return;
   const rawPath = $("#futurePath").value.trim();
   if (!PATH_PATTERN.test(rawPath)) { showToast("مسیر فیلد معتبر نیست"); return; }
 
@@ -1470,16 +1586,137 @@ function saveToastMessage() {
   return "نگاشت ذخیره شد: تعریف‌شده / متوقف";
 }
 
-$("#ctxGlEvent").addEventListener("change", event => { context.glEvent = event.target.value; });
-$("#ctxProcess").addEventListener("change", event => { context.processStatus = event.target.value; });
+function stamp() {
+  const date = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  return `1403/12/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function serializeRows(list = rows) {
+  return list.map(row => ({
+    source: row.source,
+    schemaPath: row.schemaPath,
+    target: row.target,
+    required: row.required,
+    enrichType: isContainerRow(row) ? "none" : row.enrichType,
+    enrichFields: isContainerRow(row) ? [] : [...(row.enrichFields || [])],
+    ...(row.items?.length ? { items: serializeRows(row.items) } : {})
+  }));
+}
+
+function exportMapping() {
+  if (!rows.length) {
+    showToast("برای Export حداقل یک قاعده لازم است");
+    return;
+  }
+  const payload = {
+    format: "oa-gl-mapper-v2",
+    exportedAt: stamp(),
+    eventName: context.eventName,
+    activityType: context.activityType,
+    system: context.system,
+    glEvent: context.glEvent,
+    rows: serializeRows()
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `gl-mapper-${context.eventName}-${context.activityType}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+  showToast("فایل Export آماده شد.");
+}
+
+async function handleImportFile(file) {
+  try {
+    const payload = JSON.parse(await file.text());
+    if (!Array.isArray(payload.rows) || !payload.rows.length) {
+      showToast("فایل Import معتبر نیست؛ فهرست قواعد خالی است.");
+      return;
+    }
+    closeDrawer();
+    rows = importedRows(payload);
+    if (payload.glEvent) {
+      context.glEvent = payload.glEvent;
+      $("#ctxGlEvent").value = context.glEvent;
+    }
+    context.isImported = true;
+    $("#importBanner").hidden = false;
+    renderAll();
+    showToast("نگاشت از فایل Import بارگذاری شد. تا تأیید ذخیره نمی‌شود.");
+  } catch {
+    showToast("خواندن فایل Import ناموفق بود.");
+  }
+}
+
+function applyViewMode() {
+  if (!context.isViewMode) return;
+  document.body.classList.add("view-mode");
+  document.title = "مشاهده نگاشت";
+  $(".title-block h1").textContent = "مشاهده نگاشت";
+  $("#contextBar").classList.add("view-readonly");
+  $("#ctxProcess").disabled = true;
+  $("#ctxGlEvent").disabled = true;
+  $("#paletteSearch").disabled = true;
+  $("#futurePath").disabled = true;
+  $("#futureType").disabled = true;
+  $("#addFutureBtn").disabled = true;
+  $("#palAll").disabled = true;
+  $("#trackingCode").readOnly = true;
+  $("#runPreviewBtn").disabled = true;
+  $("#cancelBtn").textContent = "بازگشت";
+  $("#viewBanner").hidden = false;
+  const metaParts = [
+    viewMeta.date && `تاریخ: ${viewMeta.date}`,
+    viewMeta.by && `تغییر‌دهنده: ${viewMeta.by}`
+  ].filter(Boolean);
+  if (metaParts.length) {
+    $("#viewBannerMeta").textContent =
+      `${metaParts.join(" · ")} — هیچ بخشی از صفحه قابل ویرایش نیست.`;
+  } else {
+    $("#viewBannerMeta").textContent = "هیچ بخشی از صفحه قابل ویرایش نیست.";
+  }
+}
+
+$("#ctxGlEvent").addEventListener("change", event => {
+  if (context.isViewMode) return;
+  context.glEvent = event.target.value;
+});
+$("#ctxProcess").addEventListener("change", event => {
+  if (context.isViewMode) return;
+  context.processStatus = event.target.value;
+});
 
 $("#runPreviewBtn").addEventListener("click", runPreview);
 
+$("#exportBtn").addEventListener("click", () => {
+  if (context.isViewMode) return;
+  exportMapping();
+});
+$("#importBtn").addEventListener("click", () => {
+  if (context.isViewMode) return;
+  $("#importFileInput").value = "";
+  $("#importFileInput").click();
+});
+$("#importFileInput").addEventListener("change", event => {
+  if (context.isViewMode) return;
+  const file = event.target.files?.[0];
+  if (file) handleImportFile(file);
+});
+
 $("#cancelBtn").addEventListener("click", () => {
+  localStorage.removeItem("gl-mapper-import");
+  if (context.isViewMode) {
+    localStorage.removeItem("gl-mapper-view");
+    location.href = viewMeta.returnTo || "gl-mapping-history.html";
+    return;
+  }
   location.href = "gl-mapping-list.html";
 });
 
 $("#confirmBtn").addEventListener("click", () => {
+  if (context.isViewMode) return;
   const errors = modelErrors();
   if (errors.length) { showToast(errors[0].message); renderAll(); return; }
   localStorage.removeItem("gl-mapper-import");
@@ -1548,19 +1785,39 @@ function init() {
     `<option value="">—</option>` +
     GL_EVENTS.map(item => `<option value="${item}" ${context.glEvent === item ? "selected" : ""}>${item}</option>`).join("");
 
-  const raw = context.isImported ? localStorage.getItem("gl-mapper-import") : null;
-  if (raw) {
-    try {
-      const payload = JSON.parse(raw);
-      rows = importedRows(payload);
-      context.glEvent = payload.glEvent || context.glEvent;
-      $("#ctxGlEvent").value = context.glEvent;
-      $("#importBanner").hidden = false;
-    } catch {
-      showToast("فایل Import قابل خواندن نبود");
+  if (context.isViewMode) {
+    const raw = localStorage.getItem("gl-mapper-view");
+    if (raw) {
+      try {
+        const payload = JSON.parse(raw);
+        rows = importedRows(payload);
+        context.glEvent = payload.glEvent || context.glEvent;
+        $("#ctxGlEvent").value = context.glEvent;
+        viewMeta = {
+          returnTo: payload.returnTo || "gl-mapping-history.html",
+          date: payload.date || "",
+          by: payload.by || ""
+        };
+      } catch {
+        showToast("snapshot تاریخچه قابل خواندن نبود");
+      }
     }
-  } else if (!["m-1003", "m-1005", "m-new"].includes(context.id)) {
-    seedDemoRows();
+    applyViewMode();
+  } else {
+    const raw = context.isImported ? localStorage.getItem("gl-mapper-import") : null;
+    if (raw) {
+      try {
+        const payload = JSON.parse(raw);
+        rows = importedRows(payload);
+        context.glEvent = payload.glEvent || context.glEvent;
+        $("#ctxGlEvent").value = context.glEvent;
+        $("#importBanner").hidden = false;
+      } catch {
+        showToast("فایل Import قابل خواندن نبود");
+      }
+    } else if (!["m-1003", "m-1005", "m-new"].includes(context.id)) {
+      seedDemoRows();
+    }
   }
 
   renderAll();
